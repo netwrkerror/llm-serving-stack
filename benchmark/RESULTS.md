@@ -1389,3 +1389,379 @@ attributes to the request, which is what `ollama.unattributed_ms` reports.
 **The first version of this experiment was invalid.** Both runs were secretly at `=1` —
 see the launch note in the README. An earlier draft concluded "Ollama serializes
 regardless of the setting." That was an artifact of the broken setup and is not true.
+
+---
+
+## The first-byte budget (2026-11-25)
+
+A per-tier deadline on the wait for the first chunk. If it expires, the attempt is
+cancelled and the next backend in the chain is tried. Off by default on every tier.
+
+Two measurements bracket the decision: what the budget costs when nothing is wrong, and
+what it buys when something is. They were run in that order, because the first decides
+what value to recommend.
+
+### Conditions, both runs
+
+| | |
+|---|---|
+| Date | 2026-11-25, 16:47–17:05 MST |
+| Hardware | Apple M5 Pro (`Mac17,9`), arm64 |
+| Ollama | 0.32.5, `library=Metal` verified on every server |
+| Gateway | compose, shipped 4 queue slots |
+| Model | `llama3.2:1b`, `max_tokens=120`, streaming |
+| Chain | `fast` = [ollama@11434, openai@11435/v1] — both local, so no price is implied |
+| Budget under test | **1.0 s** |
+| Runner | `benchmark/run_first_byte_budget.sh`, `benchmark/run_stalled_backend.sh` |
+| Validity | both runs `VALID` — 10/10 and 8/8 declared expectations met |
+
+### Case 1: overload. A healthy backend that is merely busy
+
+One Ollama at `OLLAMA_NUM_PARALLEL=1`, n=24 c=4, so requests queue on the backend.
+
+Source: `run-first-byte-budget-20261125-164722/budget-analysis.txt`
+
+| the unbounded arm | |
+|---|---|
+| post-slot first-byte wait, p50 | **2285 ms** |
+| p90 / max | 2480 ms / **2598 ms** |
+| min (the one uncontended request) | **195 ms** |
+| succeeded | **24 / 24** |
+
+The distribution is effectively bimodal: one request at 195 ms, the rest clustered at
+2.2–2.6 s. **A 7–13× spread with nothing wrong**, which is the entire difficulty in
+choosing a budget — an idle reading off a dashboard is not the number that matters.
+
+Source: `run-first-byte-budget-20261125-164722/budget-analysis.txt`,
+`run-first-byte-budget-20261125-164722/budget/samples.json`
+
+| what a 1.0 s budget does to that | |
+|---|---|
+| counterfactual, from the unbounded arm's own waits | **22 of 24 = 91.7%** abandoned |
+| …of which would have succeeded | **22** (the arm's success rate is 100%) |
+| actually observed in the budget arm | **14 of 24 = 58.3%** fell back |
+| failed, either arm | **0** |
+
+**The counterfactual is an upper bound, not a prediction.** It is computed from a system
+carrying all its load on one backend; a budget that fires moves work off that backend and
+shortens the queue behind it. The budget changes the load it is reacting to, so the
+observed 58.3% coming in under the predicted 91.7% is the mechanism working.
+
+#### The budget made this faster, which is the trap
+
+Source: `run-first-byte-budget-20261125-164722/budget-analysis.txt`
+
+| | control | budget | |
+|---|---|---|---|
+| p50 client TTFT | 2290 ms | **1200 ms** | 1.9× faster |
+| p90 client TTFT | 2490 ms | **1273 ms** | 2.0× faster |
+
+**The speed-up is the second backend, not the budget.** The control arm ran all 24
+requests through one Ollama slot; the budget arm had two servers doing the work. That is
+extra capacity, and extra capacity is what halved the latency. The budget only decided
+*when* to use it — badly, by abandoning requests already in flight. Hand the control arm
+the same two backends behind any ordinary round-robin and it would very likely also have
+been faster, without discarding any work **(not run)**. Nothing here says a timeout is a good way to reach a second
+backend; it says that a tier which is one server short will look better under almost any
+intervention that adds one.
+
+So: **below the at-capacity first-byte time the budget stops being a timeout and becomes a
+load balancer**, and a poor one — it balances by abandoning work already in flight, with
+no view of the other backend's load.
+
+Why the improvement does not generalise:
+
+- Make the fallback target **metered** and the same 58.3% is 14 of 24 requests on an
+  invoice, for work the primary would have completed.
+- And **"14 of 24 on the invoice" may understate it.** If the *primary* is the paid
+  backend, an attempt abandoned before its first byte has still had its prompt submitted,
+  and **may still be billed for input tokens — untested, Bedrock**. If it is, the budget
+  bills twice for one answer: once on the abandoned primary and once on the fallback.
+  Settling it needs a credentialed profile.
+- Make it **shared capacity** and there is no idle server to absorb the load, so the win
+  disappears while the abandoned work remains.
+- It holds only while the second backend is **idle** — i.e. while the gateway is
+  under-provisioned in a way a load balancer would fix properly.
+
+**One comparison that looks informative and is not.** Within the budget arm, fallen-back
+requests show a higher TTFT than normally-served ones (1231 ms vs 587 ms). That is
+selection, not cost: a request falls back *because* it met a busy primary, so the
+fallen-back group is the slow group by construction. The arms are the only unconfounded
+comparison. An earlier draft of this section drew the opposite conclusion from exactly
+that within-arm figure.
+
+### The 2.6 s is a configuration effect, not a backend property
+
+The gateway admitted **4** concurrent requests against Ollama's **1**. So the queue was
+not at the gateway — it was inside the backend, which is Part 1's two-queues finding
+arriving by a different route. `first_byte_ms` is measured after the *gateway's* slot is
+granted, and at 4 slots against 1 that admission is nearly free, so the figure is
+dominated by the backend's own queue.
+
+What that queue contains is **whole generations of the requests ahead**, not prefills. A
+request admitted fourth waits for three completions before its own prefill starts. So:
+
+Source: `run-first-byte-budget-20261125-164722/control/samples.json` for the
+distribution; the scaling argument below is reasoning from it, not a separate measurement.
+
+| | |
+|---|---|
+| post-slot first-byte wait scales with | the **generation time of the requests ahead of it** |
+| completions in this run | ~60 tokens (`max_tokens=120`, mostly shorter answers) |
+| at `max_tokens=400` | **several times higher, untested** — the wait is roughly (queue depth) × (tokens per answer) ÷ (tokens per second) |
+
+Two consequences for anyone setting a budget:
+
+**Measure the at-capacity figure at your real output-length distribution.** A budget tuned
+on short answers will fire constantly once the same tier serves long ones, because the
+number it was tuned against is a function of how much text the requests ahead are
+generating. These were ~60-token completions; a tier serving 400-token answers at the same
+concurrency would need a budget several times larger for the same behaviour.
+
+**Or remove the backend queue instead.** If gateway admission matches backend parallelism,
+the wait moves to the gateway, where the budget does not see it — and the post-slot
+first-byte time collapses towards prefill alone. That is measured in the next section.
+
+### Case 2: a backend that accepts and never answers
+
+`benchmark/stall_server.py` answers `/api/tags` so the health check passes, then accepts
+`POST /api/chat` and never responds — no error, no close. This is the fault a first-byte
+budget is for, and it is not the one above.
+
+Source: `run-stalled-backend-20261125-174401/nobudget/report.txt`,
+`run-stalled-backend-20261125-174401/rep1/report.txt`,
+`run-stalled-backend-20261125-174401/rep2/report.txt`
+
+| | no budget | budget 1.0 s, rep 1 | rep 2 |
+|---|---|---|---|
+| requests | 4 | 24 | 24 |
+| p50 client TTFT | **15 289 ms** | **1182 ms** | **1180 ms** |
+| max client TTFT | 15 324 ms | 1299 ms | 1281 ms |
+| p50 e2e | 16 401 ms | 1998 ms | 2159 ms |
+| fell back | 4 / 4 | 24 / 24 | 24 / 24 |
+| failed | **0** | **0** | **0** |
+
+Two repeats agree to 2 ms at p50.
+
+#### The backend's own view: when the connection was actually closed
+
+Source: `run-stalled-backend-20261125-174401/stall-intervals.txt`
+
+Counting fallbacks shows the gateway *stopped waiting*. It does not show that it hung up,
+and a backend still holding the socket is still generating for a client that has gone —
+the Stage 1b waste arriving by another route. So the stall server times every stalled
+POST from accept to close, from its own side:
+
+| arm | n | held_ms p50 | min | max | under 2 s | over | still open at shutdown |
+|---|---|---|---|---|---|---|---|
+| no budget | 4 | **15 014** | 15 008 | 15 046 | 0 | 4 | **0** |
+| budget, rep 1 | 24 | **1014** | 1002 | 1055 | 24 | 0 | **0** |
+| budget, rep 2 | 24 | **1013** | 998 | 1022 | 24 | 0 | **0** |
+| (pre-run probe) | 1 | 4022 | — | — | 0 | 1 | 0 |
+
+The budget arm's p50 of **1014 ms against a 1000 ms budget** is the independent
+confirmation: measured at the other end of the connection, with no shared clock, the
+socket closes 14 ms after the deadline. The no-budget arm is the control that the timer
+measures something real — same sockets, same code path, held to `request_timeout`.
+
+Three ways this could have passed while being wrong, each now excluded:
+
+Source: the expectation list in `run-stalled-backend-20261125-174401/validity-report.txt`
+(17 expectations, 0 failed).
+
+| | |
+|---|---|
+| a socket closed only when the server shut down | logged as `outcome=shutdown`, given **no** under/over token, and `expect_absent` in both arms. **0 occurrences** |
+| a socket held to `request_timeout` instead of the budget | would log `held=over`; `expect_absent` in the budget arm |
+| the timer not measuring anything | the no-budget arm must log `held=over`, and must log no `held=under` |
+
+The first of those was a real gap: the original detection used `self.rfile.closed`, which
+describes the server's own file object and never flips when a peer disappears. It logged
+**zero** abandons across 106 connections that had certainly been abandoned, and the runs
+passed anyway because nothing asserted it.
+
+**The budget does not rescue these requests — they already recovered.** With no budget,
+all four still fell back and succeeded: `request_timeout` expired and the existing
+classifier treated the read timeout as retryable. What the budget changes is how long
+that takes. The no-budget arm ran with `request_timeout` lowered to **15 s** so the arm
+would finish at all; at the shipped **120 s** the same stall holds a queue slot for ~120 s
+per request.
+
+Source: `run-stalled-backend-20261125-174401/nobudget/report.txt`,
+`run-stalled-backend-20261125-174401/rep1/report.txt`
+
+| | |
+|---|---|
+| measured improvement, at `request_timeout=15 s` | **12.9×** (15 282 → 1181 ms) |
+| implied at the shipped `request_timeout=120 s` | ~100×, **untested** — not run, because 24 requests × 120 s is 48 minutes of wall clock to re-learn a ratio |
+
+### Case 3: matching gateway admission to backend parallelism
+
+The previous two cases ran the shipped 4 gateway slots against Ollama's 1, which is what
+put the queue inside the backend. This arm sets `GATEWAY_MAX_CONCURRENT_REQUESTS=1` so
+admission matches backend parallelism, and runs the same two experiments unchanged:
+`OLLAMA_NUM_PARALLEL=1`, c=4, budget 1.0 s.
+
+| | |
+|---|---|
+| Date | 2026-11-25, 17:15–17:21 MST |
+| Run dirs | `run-first-byte-budget-slots1-20261125-171529/`, `run-stalled-backend-slots1-20261125-174529/` |
+| Validity | both `VALID` — 11/11 and 9/9, including a new expectation that the gateway actually came up at the slot count asked for |
+
+#### Healthy traffic: the budget stops firing
+
+Source: `run-first-byte-budget-slots1-20261125-171529/budget-analysis.txt`,
+`run-first-byte-budget-slots1-20261125-171529/budget/samples.json`
+
+| post-slot first-byte wait | 4 slots (Case 1) | 1 slot |
+|---|---|---|
+| p50 | 2285 ms | **167 ms** |
+| p90 | 2480 ms | **194 ms** |
+| max | 2598 ms | **242 ms** |
+
+| | control | budget 1.0 s |
+|---|---|---|
+| fell back | 0 / 24 | **0 / 24** |
+| succeeded | 24 / 24 | 24 / 24 |
+
+**Zero fallbacks on healthy traffic**, as predicted. With admission matched, the only
+thing left inside the budget's window is the backend's own prefill — 167 ms p50, 242 ms
+max — so a 1.0 s budget sits roughly 4× above the worst case instead of well below it.
+The same budget that abandoned 58% of this traffic at 4 slots abandons none at 1.
+
+#### Where the wait went
+
+Source: `run-first-byte-budget-slots1-20261125-171529/control/samples.json`
+
+| client TTFT | 4 slots, control | 1 slot, control | 1 slot, budget |
+|---|---|---|---|
+| p50 | 2290 ms | **2600 ms** | **2737 ms** |
+| max | 2604 ms | 2946 ms | 3202 ms |
+
+This is **not an improvement and not a regression** — it is where the wait moved. The work
+is unchanged: one Ollama slot still serves 24 requests, so the queue has to exist
+somewhere. At 4 slots it sat inside the backend, where `first_byte_ms` measured it; at 1
+slot it sits in the gateway's admission queue, which the budget deliberately does not
+count. The client waits about the same either way.
+
+That is the point, and also the limit of the technique: **matching admission does not make
+the tier faster, it makes the budget meaningful.** A budget can only see what happens
+after admission, so moving the queue in front of admission is what lets a small budget
+distinguish "stalled" from "busy".
+
+#### The stall is still caught, at the same moment
+
+Source: `run-stalled-backend-slots1-20261125-174529/rep1-gateway.log`,
+`run-stalled-backend-slots1-20261125-174529/rep2-gateway.log`
+
+Two different quantities, kept apart on purpose — the first is what the budget controls,
+the second is what the client experiences.
+
+| | 4 slots | 1 slot, rep 1 | rep 2 |
+|---|---|---|---|
+| **closed, backend's own clock** p50 | 1014 ms | **1017 ms** | **1014 ms** |
+| **stall caught, post-slot** p50 | 1173 ms | **1163 ms** | **1162 ms** |
+| **stall caught, post-slot** max | 1291 ms | 1185 ms | 1168 ms |
+| **client TTFT** p50 (post-slot + gateway queue) | 1182 ms | **6123 ms** | **6073 ms** |
+| fell back | 24 / 24 | 24 / 24 | 24 / 24 |
+| still open at shutdown | 0 | 0 | 0 |
+| failed | 0 | 0 | 0 |
+
+The budget fires at the same instant regardless of admission. All three rows measure the
+same event from further away: the backend sees its socket close at **~1014 ms**, the
+gateway records **~1163 ms** post-slot (the extra ~150 ms is the fallback's prefill), and
+the client sees **~6100 ms** — which is almost entirely the gateway queue.
+
+**The 6123 ms is not the budget failing to fire.** With one slot, a request waits behind
+up to three others each spending ~1.2 s on the stalled primary before being handed on.
+Read the backend row to judge the budget's timing, the post-slot row to judge the
+gateway, and the client row to judge the deployment.
+
+#### Matched admission makes an *unbudgeted* stall worse
+
+Source: `run-stalled-backend-slots1-20261125-174529/nobudget/report.txt`
+
+| no budget, `request_timeout=15 s` | 4 slots | 1 slot |
+|---|---|---|
+| p50 client TTFT | 15 289 ms | **38 757 ms** |
+| max client TTFT | 15 324 ms | **62 223 ms** |
+| held_ms, backend's own clock | 15 014 ms | 15 034 ms |
+| failed | 0 | 0 |
+
+The backend row is the same in both: each individual stall still lasts one
+`request_timeout`. What changes is how many can be served at once.
+
+An unintended but clear result. With one slot, each stalled request holds the gateway's
+only slot for the entire `request_timeout` and nothing else is admitted, so four requests
+serialise into ~62 s instead of overlapping into ~15 s. Matching admission concentrates
+the cost of a stall rather than spreading it — which makes the budget *more* valuable in
+exactly the configuration that makes it well-behaved, not less.
+
+**`slots=1` is the extreme of matched admission, not its typical shape.** A stall holds
+one of P slots, so at `OLLAMA_NUM_PARALLEL=4` it blocks a quarter of capacity and the
+other three slots keep serving. The 62 s is for c=4 and a 15 s timeout and grows with
+both; at the shipped 120 s timeout it would be minutes (**untested**). The single slot was
+chosen to make the backend queue unambiguous, not because it is what anyone would deploy.
+
+### Choosing a budget
+
+The two cases together give a rule with numbers behind it:
+
+Source: both runs — `run-first-byte-budget-20261125-164722/budget-analysis.txt` for
+the at-capacity distribution, `run-stalled-backend-20261125-174401/rep1/report.txt` for
+the stall case.
+
+**Match gateway admission to backend parallelism; then set the budget above the p99 of
+`first_byte_ms` measured at your real prompt-length distribution.** Failing that, set it
+above the backend's measured at-capacity first-byte time.
+
+Case 3 is why the order is that way round. With `max_concurrent_requests` equal to the
+backend's parallelism, the only thing inside the budget's window is the backend's own
+prefill — the window stops containing other requests' work and starts containing only
+this request's. Without it, the window holds whole generations of the requests ahead, the
+honest value is 2.6 s or more, and it moves with output length.
+
+**Prefill is not a constant, so "just above prefill" is not a value.** It scales with
+prompt length, and the prompts here were short — one sentence, giving 167 ms p50 and
+242 ms max. A long RAG prompt carrying retrieved context can take seconds to prefill on
+the same hardware and model, which is why the rule names a percentile of your own
+measurement rather than a number from this table. **Untested here** at long prompt
+lengths: every figure in this section comes from one short prompt.
+
+Matching admission is not free: it does not make the tier faster (the queue moves to the
+gateway, it does not disappear), and it makes an *unbudgeted* stall markedly worse. It
+makes the budget meaningful, which is a different claim.
+
+The supporting facts, from
+`run-first-byte-budget-20261125-164722/budget-analysis.txt` (4 slots) and
+`run-first-byte-budget-slots1-20261125-171529/budget-analysis.txt` (matched):
+
+| | |
+|---|---|
+| The at-capacity figure here | **2.6 s** max, for `llama3.2:1b`, 4 gateway slots against 1 Ollama slot, ~60-token completions |
+| The same figure at matched admission | **242 ms** max — prefill alone |
+| A budget below the at-capacity figure | abandons up to **92%** of healthy traffic |
+| The same budget at matched admission | abandons **none** |
+| Stall protection at a correct value | free — a stalled backend never produces a first byte, so any finite budget catches it |
+| If load spreading is the goal | use a load balancer; the budget achieves it only by abandoning in-flight work |
+
+`first_byte_ms` on `request_completed` is logged for exactly this purpose: run the tier
+with no budget, read p99 and the max off your own logs, set the budget above them.
+
+Do not reuse the 2.6 s. It is not a property of the backend — see below.
+
+### Not measured
+
+Source for the figures cited as measured below:
+`run-first-byte-budget-20261125-164722/budget-analysis.txt`
+
+| | |
+|---|---|
+| A budget against a **remote** backend | **untested, Bedrock** — no credentialed profile yet |
+| Whether a **hedge** would beat cancel-and-fall-back on latency | untested. The argument in `main.py` is about load and cost, not latency |
+| The ~100× figure at the shipped `request_timeout` | untested, extrapolated from the 15 s arm |
+| Budget behaviour when concurrency **exceeds** the gateway's slot count | measured in Case 3: at 1 slot against c=4 the two diverge sharply (167 ms post-slot vs 2600 ms client TTFT). At slots ≥ concurrency they nearly coincide (2285 vs 2290 ms) |
+| Whether a round-robin over the same two backends matches the budget arm's latency | **not run** — stated as a prediction only |
+| Output-length sensitivity of the at-capacity figure | **untested** at `max_tokens=400`; the ~60-token figure is the only one measured |
+| Whether a cancelled attempt is billed for input tokens | **untested, Bedrock** |
+| A tier whose chain crosses **kinds with different latencies** | untested — both backends here are local Ollama |

@@ -86,6 +86,27 @@ class Settings(BaseSettings):
     tier_balanced: str = ""
     tier_powerful: str = ""
 
+    # Per-tier first-byte budget, in seconds. 0 disables, and all three ship at 0:
+    # a gateway that abandons a backend by default would be making a latency/cost
+    # trade on the operator's behalf without being asked.
+    #
+    #   GATEWAY_TIER_FAST_FIRST_BYTE_BUDGET=1.5
+    #
+    # The budget covers the wait for the *first chunk only*, and it starts after the
+    # queue slot is granted, not on arrival. Including the queue wait would make the
+    # budget fire hardest exactly when the gateway is busiest, so every queued request
+    # would abandon its backend on admission -- load shedding disguised as routing.
+    # Queue wait is already visible as llm.queue.wait and in the TTFT histogram.
+    #
+    # Choosing a value needs the at-capacity first-byte time of the backend it guards,
+    # not its idle time. See "Choosing a first-byte budget" in benchmark/RESULTS.md:
+    # on this hardware an idle Ollama answers in ~0.3 s and the same server at capacity
+    # takes 2.26 s, so a budget between those two numbers does not detect a stalled
+    # backend -- it detects a busy one, and moves load off it at the worst moment.
+    tier_fast_first_byte_budget: float = 0.0
+    tier_balanced_first_byte_budget: float = 0.0
+    tier_powerful_first_byte_budget: float = 0.0
+
     # Bedrock. Region falls back to the standard credential chain when empty, so
     # AWS_REGION / AWS_DEFAULT_REGION / the profile's region still apply.
     # No credentials here, ever — the chain supplies them.
@@ -226,6 +247,24 @@ class Settings(BaseSettings):
     @property
     def tier_chains(self) -> dict[str, list[TierConfig]]:
         return {tier: self.resolve_chain(tier) for tier in TIERS}
+
+    def first_byte_budget(self, tier: str | None) -> float | None:
+        """Seconds a tier's backend gets to produce its first chunk, or None.
+
+        None means "wait as long as request_timeout allows", which is the default for
+        every tier. A request with no tier -- an explicitly named model -- has no budget
+        either: the caller named the backend, so silently serving them from a different
+        one is not the gateway's call. That matches the explicit-model invariant the
+        router already enforces.
+        """
+        if not tier:
+            return None
+        budget = {
+            "fast": self.tier_fast_first_byte_budget,
+            "balanced": self.tier_balanced_first_byte_budget,
+            "powerful": self.tier_powerful_first_byte_budget,
+        }.get(tier, 0.0)
+        return budget if budget > 0 else None
 
     @property
     def tiers(self) -> dict[str, TierConfig]:

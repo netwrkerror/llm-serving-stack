@@ -819,6 +819,30 @@ def _classify_upstream(exc: Exception) -> tuple[int, str]:
 # backend's attempt.
 _NO_FALLBACK_STATUSES = frozenset({400, 404, 413, 422})
 
+# Why the first-byte budget cancels and falls back, rather than hedging
+# ---------------------------------------------------------------------
+# A hedge would send the request to the next backend when the budget expires and keep
+# the first attempt running, taking whichever answers first. It is the lower-latency
+# design and it is the wrong one here.
+#
+# A hedge adds load precisely when load is the problem. The measured reason a local
+# backend misses a first-byte budget on this hardware is not that it has stalled; it is
+# that it is at capacity -- an idle Ollama answers in ~0.3 s and the same server at
+# capacity takes 2.26 s, a 7x spread with nothing wrong. A hedge responds to that by
+# issuing a second request, so the busiest case is the one that gets extra work. With
+# one gateway slot per request and a shared local backend, that is a feedback loop.
+#
+# Cancelling also keeps the accounting honest. A hedge means paying for two generations
+# and discarding one, and when the second backend is metered -- Bedrock -- the discarded
+# one still appears on the invoice. llm_fallbacks_total counts transfers of work under
+# cancel-and-fall-back; under a hedge it would count *duplications*, and the same series
+# would no longer mean the same thing.
+#
+# The cost of cancelling is paid by the client: the abandoned wait is latency spent on
+# an answer nobody receives, recorded as llm.abandoned.<i>.waited_ms on the span so it
+# cannot be forgotten. Untested: whether a hedge would in fact be faster here. The
+# argument above is about load and cost, not about latency.
+
 
 def _should_fallback(exc: BaseException) -> tuple[bool, str]:
     """(may we try the next backend, a short reason for the metric)."""
@@ -837,6 +861,34 @@ def _openai_error(status: int, message: str, err_type: str) -> JSONResponse:
         status_code=status,
         content={"error": {"message": message, "type": err_type, "param": None, "code": None}},
     )
+
+
+def _budget_for_attempt(budget: float | None, chain: list[TierConfig],
+                        index: int) -> float | None:
+    """The first-byte budget that applies to one attempt, or None for "no limit".
+
+    Three conditions have to hold, and each exists because of a way the obvious
+    implementation makes things worse.
+
+    **A different backend has to remain.** Abandoning the last entry in the chain turns
+    a slow answer into no answer. There is nowhere else to send the request, so the only
+    effect of the deadline would be to convert successful-but-late into a 504.
+
+    **That backend has to be genuinely different.** A chain may name the same kind and
+    model twice. Re-dispatching a timeout to the backend that just missed its budget
+    spends the budget again on the same queue, and the whole premise of a timeout is
+    that *this* backend is not answering.
+
+    **Only the attempts that have somewhere to go are limited.** A fallback attempt gets
+    the budget too, so a two-timeout chain cannot take 2x the budget before erroring --
+    but the final entry always runs unbounded.
+    """
+    if budget is None or index >= len(chain) - 1:
+        return None
+    here, nxt = chain[index], chain[index + 1]
+    if (here.kind, here.model) == (nxt.kind, nxt.model):
+        return None
+    return budget
 
 
 async def _prepend(first, rest: AsyncIterator) -> AsyncIterator:
@@ -858,22 +910,46 @@ async def _open_first_chunk(route: Route, req: ChatCompletionRequest, span):
     while a real status code is still possible.
     """
     last_exc: BaseException | None = None
+    budget = settings.first_byte_budget(route.tier)
     for index, cfg in enumerate(route.chain):
         impl = backend_for(cfg.kind)
         attempt = req.model_copy(update={"model": cfg.model}) if cfg.model != req.model else req
         agen = impl.generate_stream(attempt)
+        deadline = _budget_for_attempt(budget, route.chain, index)
+        started = time.perf_counter()
         try:
-            first = await agen.__anext__()
+            if deadline is None:
+                first = await agen.__anext__()
+            else:
+                with anyio.fail_after(deadline):
+                    first = await agen.__anext__()
             if index:
                 span.set_attribute("llm.fallback", f"{route.chain[0].kind}->{cfg.kind}")
                 span.set_attribute("llm.fallback.attempts", index + 1)
             return agen, first, cfg
         except BaseException as exc:
             await agen.aclose()
-            last_exc = exc
-            may_retry, reason = _should_fallback(exc)
+            waited_ms = round((time.perf_counter() - started) * 1000, 2)
+            timed_out = deadline is not None and isinstance(exc, TimeoutError)
+            if timed_out:
+                # The attempt was abandoned, not failed. Recording the wait makes the
+                # cost of the policy visible in the trace: this is latency the client
+                # paid for an answer they never got.
+                span.set_attribute(f"llm.abandoned.{index}.kind", cfg.kind)
+                span.set_attribute(f"llm.abandoned.{index}.waited_ms", waited_ms)
+                span.set_attribute(f"llm.abandoned.{index}.budget_ms",
+                                   round(deadline * 1000, 2))
+                last_exc = TimeoutError(
+                    f"{cfg.kind} did not produce a first chunk within "
+                    f"{deadline:.3f}s (tier {route.tier})")
+            else:
+                last_exc = exc
+            may_retry, reason = (True, "first_byte_timeout") if timed_out \
+                else _should_fallback(exc)
             is_last = index == len(route.chain) - 1
             if not may_retry or is_last:
+                if timed_out:
+                    raise last_exc from exc
                 raise
             nxt = route.chain[index + 1]
             FALLBACKS.labels(tier=route.tier or "none", from_kind=cfg.kind,
@@ -882,7 +958,8 @@ async def _open_first_chunk(route: Route, req: ChatCompletionRequest, span):
                 "tier": route.tier or "none",
                 "from_kind": cfg.kind, "from_model": cfg.model,
                 "to_kind": nxt.kind, "to_model": nxt.model,
-                "reason": reason, "error": str(exc),
+                "reason": reason, "error": str(last_exc),
+                "waited_ms": waited_ms,
             })
     raise last_exc if last_exc else RuntimeError("empty backend chain")
 
@@ -952,6 +1029,7 @@ async def _stream_response(req: ChatCompletionRequest, tier: str, arrival: float
 
     async def event_stream() -> AsyncIterator[str]:
         first_token_recorded = False
+        first_byte_ms = None
         # Stays "cancelled" unless we reach the end of the stream or fail in-band.
         # Nothing else can distinguish a client that hung up from one that waited:
         # a disconnect unwinds this generator without raising anything catchable
@@ -974,12 +1052,20 @@ async def _stream_response(req: ChatCompletionRequest, tier: str, arrival: float
                     if token and not first_token_recorded:
                         # From arrival, not from generation start: queue wait is
                         # latency the caller actually feels.
-                        ttft = time.perf_counter() - arrival
+                        now = time.perf_counter()
+                        ttft = now - arrival
                         TTFT.labels(model=model).observe(ttft)
+                        # Measured from the same instant the first-byte budget starts,
+                        # so a run with no budget configured records exactly the
+                        # quantity a budget would have bounded. Without this the only
+                        # available number is ttft, which includes the queue wait the
+                        # budget deliberately excludes -- comparing a candidate budget
+                        # against ttft overstates how often it would fire.
+                        first_byte_ms = round((now - gen_start) * 1000, 2)
                         with otel_trace.use_span(inf_span, end_on_exit=False):
                             inf_span.add_event("first_token", {
                                 "ttft_ms": round(ttft * 1000, 2),
-                                "since_generation_start_ms": round((time.perf_counter() - gen_start) * 1000, 2),
+                                "since_generation_start_ms": first_byte_ms,
                             })
                         first_token_recorded = True
 
@@ -1015,6 +1101,9 @@ async def _stream_response(req: ChatCompletionRequest, tier: str, arrival: float
                                 "ollama_eval_ms": ollama_timings.get("eval_ms"),
                                 "ollama_prompt_eval_ms": ollama_timings.get("prompt_eval_ms"),
                                 "model": model, "stream": True,
+                                # Post-slot wait for the first chunk: what the
+                                # first-byte budget bounds. See the budget comment above.
+                                "first_byte_ms": first_byte_ms,
                                 "duration_s": round(e2e, 3),
                                 "generation_s": round(duration, 3),
                                 "tokens": billed,
@@ -1083,6 +1172,13 @@ async def _generate_with_fallback(route: Route, req: ChatCompletionRequest, span
     Fallback is unconditionally safe here: nothing is sent to the client until the whole
     completion exists, so there is no first-byte deadline to respect. The same
     non-retryable statuses still apply — a bad model id is bad everywhere.
+
+    **The first-byte budget does not apply on this path, deliberately.** There is no
+    first byte to wait for: the backend returns once, when the whole completion exists,
+    so the same number would be acting as a total-response budget. Those are different
+    quantities — a 1.5 s first-byte budget and a 1.5 s whole-answer budget would abandon
+    almost every non-streaming request on this hardware, where generation alone runs
+    into seconds. A total-response limit is `request_timeout`, which already exists.
     """
     last_exc: BaseException | None = None
     for index, cfg in enumerate(route.chain):
