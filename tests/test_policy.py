@@ -373,8 +373,9 @@ def test_fallback_on_a_throttle(registry):
     secondary = Works()
     registry.update({"a": primary, "b": secondary})
 
-    _resp, used = asyncio.run(
+    resp, used = asyncio.run(
         main._stream_response(req(SHORT, stream=True), "fast", 0.0, chain_route()))
+    asyncio.run(drain(resp))      # finishing the response returns the queue slot
     assert used.kind == "b"
 
 
@@ -543,6 +544,7 @@ def test_auth_failure_falls_back_to_the_next_backend(registry):
     secondary = Works()
     registry.update({"a": primary, "b": secondary})
 
-    _resp, used = asyncio.run(
+    resp, used = asyncio.run(
         main._stream_response(req(SHORT, stream=True), "fast", 0.0, chain_route()))
+    asyncio.run(drain(resp))      # finishing the response returns the queue slot
     assert used.kind == "b", "a per-backend auth failure took down a tier with a working fallback"
