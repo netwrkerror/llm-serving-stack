@@ -827,3 +827,76 @@ unconditional version covers a case the conditional one does not: a shutdown can
 arriving in the middle of an ordinary close still lets that close finish, rather than
 being cut off because no exception happened to be in flight when it started. Recorded as
 a divergence rather than an oversight; nothing queued to change it.
+
+**A timeout below a backend's at-capacity latency is a load balancer, not a timeout.**
+The first-byte budget measurement was built expecting to show the cost of a badly chosen
+value. It showed the opposite: a 1.0 s budget against a single-slot Ollama whose
+at-capacity first byte takes 2.3 s relocated 58% of the tier and nearly *halved* p50 TTFT
+(2290 → 1200 ms). The reason is that the fallback target was an idle, identical, unmetered
+local server, so "abandon and retry elsewhere" was free. Point the chain at a metered
+backend and the same 58% is a bill for work the primary would have finished. The lesson
+for the write-up is that a latency improvement is not evidence that a timeout value is
+right — it can equally be evidence that the timeout has quietly become capacity routing.
+
+**Fallen-back vs normally-served, within one arm, is a confounded comparison.** A request
+falls back precisely because it met a busy backend, so the fallen-back group is the slow
+group by selection. I drew the wrong conclusion from exactly that figure (1231 ms vs
+587 ms, "fallback is slower") before running the control arm. Arms, not subgroups.
+
+**The budget does not fix stalls; it shortens them.** A backend that accepts and never
+answers was already recovered from without any budget — `request_timeout` expires and the
+existing classifier treats the read timeout as retryable, so the chain moves on and the
+request succeeds. The budget turns a `request_timeout`-length wait into a budget-length
+one: 15 282 → 1181 ms measured with the timeout lowered to 15 s. Worth stating precisely,
+because "the budget rescues stalled requests" is the easy sentence and it is false.
+
+**A broken timeout hangs rather than fails, so its tests need their own deadline.** The
+failure mode of a first-byte budget that stops firing is a test that waits forever on a
+stalled backend. Every call in `tests/test_first_byte_budget.py` goes through a 5 s
+bounded helper for that reason; with `_budget_for_attempt` stubbed out, the suite reports
+4 failures in 16 s instead of stalling. A test that hangs blames whatever ran next.
+
+**`main._queue` is module-level, so an undrained streaming response leaks a slot between
+tests.** Four leaks exhaust the default slot count and every later test blocks on
+`_acquire_slot` — the suite hangs, and the blame lands on the fifth test rather than the
+first. `tests/conftest.py` now resets the semaphore per test and warns when a slot was
+left held, which immediately named two pre-existing offenders in `test_policy.py`.
+
+**The budget's window is a configuration choice, not a backend property.** The 2.6 s
+at-capacity first-byte figure that made a 1 s budget look reckless was an artifact of
+admitting 4 requests against Ollama's 1: the queue sat inside the backend, so the wait
+the budget measures contained whole generations of the requests ahead. Setting
+`max_concurrent_requests` to the backend's parallelism moved that queue in front of
+admission and the same measurement collapsed to 167 ms p50 / 242 ms max — prefill alone —
+taking the same 1 s budget from 58% of healthy traffic abandoned to zero. Part 1's two
+queues again, deciding the answer to a question that looked like it was about timeouts.
+
+What matching admission does *not* do: make the tier faster. Client TTFT stayed at
+~2.6 s because one Ollama slot still serves the same work; the queue moved, it did not
+disappear. It also makes an unbudgeted stall worse, because one slot held for the whole
+`request_timeout` serialises everything behind it (62 s worst case at 1 slot against 15 s
+at 4). The honest claim is that it makes the budget *meaningful*, which is why the
+guidance leads with it and then says what it costs.
+
+**"The fallback fired" is not "the gateway hung up".** The stall measurement counted
+fallbacks and latencies and looked complete, but every number in it was compatible with
+the abandoned backend still holding its socket and still generating for a client that had
+gone — Stage 1b's waste arriving by another route. Timing the connection from the
+*backend's* side closed that gap: the stall server now records accept-to-close per
+request, and the budget arm's p50 of 1014 ms against a 1000 ms budget is independent
+confirmation, measured at the other end with no shared clock.
+
+Getting there took two corrections worth keeping. The first detection used
+`self.rfile.closed`, which describes the server's own file object and never flips when a
+peer disappears without writing; it logged zero abandons across 106 connections that had
+certainly been abandoned, and two runs passed anyway because nothing asserted it. The
+working check is `select()` for readability plus `recv(1, MSG_PEEK)` — readable with zero
+bytes is EOF.
+
+The second: counting closes is still not enough, because a socket the server closes at
+its own shutdown closes exactly like one abandoned on time. Verified by holding a socket
+open and sending SIGTERM — it recorded 2027 ms, which would have been read as a *late
+close* 27 ms the wrong side of the 2 s threshold. Those are now `outcome=shutdown` with
+no under/over token and an `expect_absent` in both arms, so a connection the gateway never
+closed fails as a leak rather than as bad timing. A test that can only fail one way will
+eventually report the wrong cause.
