@@ -9,9 +9,33 @@ python3 eval/run.py --tiers fast,balanced --out benchmark/out/run-eval-<hash>-<t
 ```
 
 The prompt set is committed before it is run against anything, and
-`eval/run.py` records the commit of `prompts.jsonl` in every report. A rate measured
-against an edited set is not comparable with one measured against the committed set, so
-the hash is part of the conditions, and an uncommitted edit is reported as `-DIRTY`.
+`eval/run.py` records the last commit touching `prompts.jsonl` **or `run.py`** in every
+report. A rate measured against an edited set is not comparable with one measured against
+the committed set, so the hash is part of the conditions, and an uncommitted edit is
+reported as `-DIRTY`. `run.py` is in the hash because v2 changed how a check is
+*evaluated*, not only what the checks say — with the prompts file alone hashed, that
+change would have been invisible in the conditions.
+
+## Versions of the set
+
+| version | commit | what changed |
+|---------|--------|--------------|
+| v1 | `1bad7ca` | the original 30 prompts. **Its numbers in `RESULTS.md` are final** — the checks were wrong in four places, recorded there, and are deliberately not re-run under this name |
+| v2 | the commit that lands this README change | `code-02`, `code-04`, `code-06`, `code-08` corrected, see below. **Not yet run against any tier** |
+
+The v2 corrections, each verified by replaying the new check against v1's stored
+completions (`eval/replay.py`) and comparing with the author's hand grade:
+
+| prompt | v1 problem | v2 |
+|--------|-----------|-----|
+| `code-02` | regex found the signature and never saw the `from typing import Add` above it | new `python` check type: must match the signature **and execute**. A bodyless `def` gets `pass` appended (the prompt asks for no body); nothing else is repaired |
+| `code-04` | required whitespace before the flag; `` `-L` `` has a backtick | backtick accepted as a boundary |
+| `code-06` | accepted unanchored `\d{4}`, which also matches inside `12345` | anchors required. Both tiers gave the unanchored form and both graders passed it while noting the gap, so this one is *stricter* than the hand grade — the prompt says "exactly" |
+| `code-08` | demanded the literal `--oneline` | any `--oneline`, `--format=`/`--pretty=` of `oneline`, `%h`, `%H` or `%s` |
+
+Replaying v2 against v1's completions changes six cells: four now agree with the author,
+and the other two are `code-06` in both tiers, where v2 is stricter than the author by
+design. `RESULTS.md` has the table.
 
 ## Adding the Bedrock tier later
 
@@ -50,6 +74,11 @@ Each prompt carries one of:
 - `json` — parsed and compared to `expect`. A fenced ```json block is tolerated, because
   small models add one even when told not to; anything beyond that counts as not
   following the instruction.
+- `python` — the `pattern` must match **and** the code must execute. Added in v2 for
+  `code-02`, where a regex could see a correct signature but not the broken import above
+  it. A fenced block is extracted; a trailing `pass` is appended when the last line opens
+  a block, because "no body" is what the prompt asks for and a bodyless `def` is a
+  `SyntaxError`. Nothing else is repaired.
 - `rubric` — **not graded by the runner.** Recorded with the completion for a human to
   grade. A rubric prompt can therefore never silently inflate a pass rate, which is what
   would happen if the runner guessed.

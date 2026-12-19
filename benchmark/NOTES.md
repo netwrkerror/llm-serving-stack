@@ -900,3 +900,20 @@ close* 27 ms the wrong side of the 2 s threshold. Those are now `outcome=shutdow
 no under/over token and an `expect_absent` in both arms, so a connection the gateway never
 closed fails as a leak rather than as bad timing. A test that can only fail one way will
 eventually report the wrong cause.
+
+
+**A fixed check has to be shown to be a fix.** Loosening eval checks after seeing results
+is how an eval stops measuring anything, so v1 stays frozen at `1bad7ca`. But that cuts
+both ways: a v2 that simply asserts "the four checks are now right" is a claim with the
+same shape as the one that was wrong. `eval/replay.py` re-grades the stored v1 completions
+with the v2 checks and lines each changed cell up against the author's hand grade. Four
+agree; the two that do not are both `code-06`, where v2 is stricter than the author on
+purpose; and no cell the author did not flag moved. That last fact is the actual test —
+a correction changes exactly the cells that were wrong, and a different eval changes
+others too.
+
+The hash on every eval report now covers `run.py` as well as `prompts.jsonl`. The
+`python` check type changed how a check is evaluated, not what it says, and the prompts
+file alone would have reported the same hash for a different test. Same class of mistake
+as `git diff HEAD` skipping untracked files: the thing being verified was right, the
+thing doing the verifying had a blind spot shaped exactly like the change.
