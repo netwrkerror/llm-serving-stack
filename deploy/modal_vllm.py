@@ -110,8 +110,13 @@ image = (
     # nothing in the container; shipping it would rebuild this layer on every run and
     # make the runner dirty the tree it requires to be clean. The first smoke attempt
     # refused on exactly that.
+    # Nothing in the container reads the write-ups, the predictions or the ledger; shipping
+    # them would rebuild this layer on every edit. The clean-tree check still covers NOTES,
+    # RESULTS and predictions -- they are written by a person and must be committed -- and
+    # excludes only the ledger, which the runner itself writes.
     .add_local_dir(REPO_ROOT / "benchmark", "/repo/benchmark", copy=True,
-                   ignore=["out", "__pycache__", "*.pyc", "part3-budget.md"])
+                   ignore=["out", "out/**", "__pycache__", "**/__pycache__", "*.pyc", "**/*.pyc",
+                           "*.md", "**/*.md", "predictions", "predictions/**"])
     .add_local_dir(REPO_ROOT / "deploy", "/repo/deploy", copy=True, ignore=["__pycache__"])
 )
 
@@ -303,9 +308,11 @@ def main(plan: str = "smoke", yes: bool = False) -> None:
                     str(dest.parent)], check=True)
     got = sum(1 for p in dest.rglob("*") if p.is_file())
     manifest = json.loads((dest / "manifest.json").read_text())
-    ok = got >= manifest["file_count"] - 1   # manifest.json counts itself and validate log
+    ok = got == manifest["file_count"]        # manifest is written last and counts itself
     print(f"pulled {got} files; manifest says {manifest['file_count']} -> "
           f"{'OK' if ok else 'MISMATCH'}")
+    if not ok:
+        raise SystemExit("pull-back incomplete; do not trust this run directory yet")
     for marker in ("VALID", "INVALID"):
         if (dest / marker).is_file():
             print(f"run is {marker}: {(dest / marker).read_text().strip()}")
@@ -314,6 +321,16 @@ def main(plan: str = "smoke", yes: bool = False) -> None:
                   round(remaining - ceiling, 2))
     print("ledger row appended; fill `actual` from the Modal dashboard, then run "
           "`modal app list` and confirm nothing from this project is running.")
+
+
+# `modal run` imports this module on the laptop before it starts the app, and starting the
+# app is what rebuilds changed image layers. Checking the tree here, at import, refuses a
+# dirty tree before any layer is rebuilt -- the entrypoint body runs too late for that
+# (the first smoke attempt rebuilt a layer and then refused). In the container
+# modal.is_local() is False; under `python deploy/modal_vllm.py` the estimate prints first
+# and the check runs afterwards from __main__.
+if modal.is_local() and __name__ != "__main__":
+    _require_clean_commit()
 
 
 if __name__ == "__main__":

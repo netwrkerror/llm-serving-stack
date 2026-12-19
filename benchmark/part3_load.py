@@ -80,6 +80,17 @@ class Sample:
     routed_backend: str | None = None
     request_id: str | None = None
     error: str | None = None
+    # "usage" when completion_tokens came from the backend's usage block, "chunks" when it
+    # had to be the count of content deltas. The gateway's openai-kind path drops the
+    # usage chunk (see NOTES), so gateway cells report chunk counts; direct cells report
+    # the backend's count. Both are recorded so the two are never silently mixed.
+    tokens_source: str | None = None
+
+    @property
+    def output_tokens(self) -> int | None:
+        if self.completion_tokens is not None:
+            return self.completion_tokens
+        return self.chunk_tokens if self.status == 200 else None
 
 
 def pct(values, q):
@@ -148,10 +159,9 @@ async def one(client: httpx.AsyncClient, base: str, model: str, max_tokens: int,
                         s.finish_reason = choice["finish_reason"]
         s.e2e = time.monotonic() - start
         s.ended_wall = time.time()
-        if s.completion_tokens is not None:
-            s.hit_max_tokens = s.completion_tokens >= max_tokens
-        elif s.finish_reason:
-            s.hit_max_tokens = s.finish_reason == "length"
+        s.tokens_source = "usage" if s.completion_tokens is not None else "chunks"
+        # finish_reason is not used here: the gateway reports "stop" regardless (NOTES).
+        s.hit_max_tokens = (s.output_tokens or 0) >= max_tokens
     except Exception as exc:
         s.error = f"{type(exc).__name__}: {exc}"
         s.e2e = time.monotonic() - start
@@ -193,9 +203,11 @@ async def main() -> int:
     failed = [s for s in samples if s not in ok]
     ttfts = [s.ttft for s in ok if s.ttft is not None]
     e2es = [s.e2e for s in ok if s.e2e is not None]
-    comp = [s.completion_tokens for s in ok if s.completion_tokens is not None]
-    per_req_tps = [s.completion_tokens / (s.e2e - s.ttft)
-                   for s in ok if s.completion_tokens and s.e2e and s.ttft and s.e2e > s.ttft]
+    comp = [s.output_tokens for s in ok if s.output_tokens is not None]
+    per_req_tps = [s.output_tokens / (s.e2e - s.ttft)
+                   for s in ok if s.output_tokens and s.e2e and s.ttft and s.e2e > s.ttft]
+    sources = {s.tokens_source for s in ok if s.tokens_source}
+    tokens_source = sources.pop() if len(sources) == 1 else ("mixed" if sources else "-")
     total_out = sum(comp)
     prompt_toks = [s.prompt_tokens for s in ok if s.prompt_tokens]
     routed = {}
@@ -229,7 +241,8 @@ async def main() -> int:
         f"hit_max_tokens={sum(1 for s in ok if s.hit_max_tokens)}",
         f"completion_tokens_mean={statistics.mean(comp):.1f}" if comp else "completion_tokens_mean=-",
         f"prompt_tokens_mean={statistics.mean(prompt_toks):.1f}" if prompt_toks else "prompt_tokens_mean=-",
-        f"usage_present={len(comp)}",
+        f"usage_present={sum(1 for s in ok if s.completion_tokens is not None)}",
+        f"tokens_source={tokens_source}",
     ]
     for backend, n in sorted(routed.items()):
         lines.append(f"routed_backend_{backend}={n}")

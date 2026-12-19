@@ -1,0 +1,1 @@
+{"status":"ok","now_ms":1797719074521.2803,"backend":"http://127.0.0.1:8000/v1","backend_kind":"openai","backends":{"openai":true},"tiers":{"fast":"openai:llama-3.1-8b-instruct","balanced":"openai:llama-3.1-8b-instruct","powerful":"openai:llama-3.1-8b-instruct"},"queue_slots":64}

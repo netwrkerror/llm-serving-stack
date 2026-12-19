@@ -32,7 +32,12 @@ grafana_data/
 
 # Benchmark output
 *.json.bak
-benchmark/out/
+# Run output is kept locally and never destroyed. Part 3 runs are committed: a run
+# directory that is not committed blocks the next session's clean-tree check.
+# `benchmark/out/*` rather than `benchmark/out/` because git cannot un-ignore inside
+# an ignored directory.
+benchmark/out/*
+!benchmark/out/run-part3-*/
 
 # Docs
 CODE*.md

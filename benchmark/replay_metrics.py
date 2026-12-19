@@ -27,6 +27,18 @@ from runmeta import require_valid  # noqa: E402
 IMAGE = "prom/prometheus:v2.55.0"
 
 
+def materialize(stream: Path, work: Path) -> Path:
+    """A plain-text copy of `stream` for promtool, decompressing .gz if needed."""
+    import gzip
+    if stream.suffix != ".gz":
+        return stream
+    work.mkdir(parents=True, exist_ok=True)
+    out = work / stream.name[:-3]
+    with gzip.open(stream, "rb") as src, out.open("wb") as dst:
+        shutil.copyfileobj(src, dst)
+    return out
+
+
 def promtool_backfill(stream: Path, out_dir: Path) -> subprocess.CompletedProcess:
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = ["docker", "run", "--rm",
@@ -52,19 +64,22 @@ def main() -> int:
         print("docker not found; promtool is taken from the prom/prometheus image")
         return 2
 
-    streams = sorted((run / "metrics").glob("*.openmetrics"))
+    streams = sorted((run / "metrics").glob("*.openmetrics")) + \
+        sorted((run / "metrics").glob("*.openmetrics.gz"))
     if not streams:
-        print(f"no metrics/*.openmetrics under {run}")
+        print(f"no metrics/*.openmetrics[.gz] under {run}")
         return 1
     blocks = run / "prometheus-blocks"
+    work = run / "prometheus-blocks" / "_plain"
     for s in streams:
         print(f"backfilling {s.name} ...")
-        proc = promtool_backfill(s, blocks)
+        proc = promtool_backfill(materialize(s, work), blocks)
         print(proc.stdout.strip())
         if proc.returncode != 0:
             print(proc.stderr.strip())
             print(f"promtool failed on {s.name}")
             return proc.returncode
+    shutil.rmtree(work, ignore_errors=True)
     made = sorted(p.name for p in blocks.iterdir() if p.is_dir())
     print(f"blocks: {len(made)} in {blocks}")
     print()

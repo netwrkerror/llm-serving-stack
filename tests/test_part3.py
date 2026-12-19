@@ -119,6 +119,7 @@ def _modal_stub():
         stub.Secret = _Any()
         stub.Image = _Any()
         stub.Function = object
+        stub.is_local = lambda: False      # never run the import-time clean check in tests
         sys.modules["modal"] = stub
     yield
 
@@ -395,7 +396,7 @@ def test_ledger_is_excluded_from_the_image_and_the_clean_check():
     """The runner writes the ledger; it must not ship or dirty the tree the next session
     needs. The first smoke attempt refused on its own download's ledger row."""
     src = (ROOT / "deploy" / "modal_vllm.py").read_text()
-    assert '"part3-budget.md"]' in src, "ledger not in the benchmark/ ignore list"
+    assert '"*.md"' in src, "the ledger (and every write-up) must be out of the image via *.md"
     assert ':(exclude){LEDGER_REL}' in src, "clean check does not exclude the ledger"
 
 
@@ -415,3 +416,123 @@ def test_clean_check_ignores_only_the_ledger(tmp_path):
     assert g("status", "--porcelain", "--", ".", excl) == "", "a ledger edit must not count"
     (tmp_path / "code.py").write_text("x = 2\n")
     assert "code.py" in g("status", "--porcelain", "--", ".", excl), "code edits must"
+
+
+# --- Checkpoint 3 changes ---------------------------------------------------------------
+
+def test_part3_run_dirs_are_unignored_and_other_runs_still_ignored(tmp_path):
+    """Uses the repo's real .gitignore in a scratch repo. `benchmark/out/` would block the
+    negation; `benchmark/out/*` is what makes `!benchmark/out/run-part3-*/` work."""
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@x"}
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, env=env)
+    (tmp_path / ".gitignore").write_text((ROOT / ".gitignore").read_text())
+    for d in ("run-part3-smoke-1", "run-fallback-1"):
+        (tmp_path / "benchmark" / "out" / d).mkdir(parents=True)
+        (tmp_path / "benchmark" / "out" / d / "facts.txt").write_text("x\n")
+    out = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"],
+                         capture_output=True, text=True, env=env).stdout
+    assert "benchmark/out/run-part3-smoke-1/facts.txt" in out
+    assert "run-fallback-1" not in out
+
+
+def test_image_excludes_writeups_predictions_and_ledger_but_clean_check_keeps_writeups():
+    src = (ROOT / "deploy" / "modal_vllm.py").read_text()
+    for pat in ('"*.md"', '"predictions"', '"out"'):
+        assert pat in src, f"{pat} missing from the benchmark/ image ignore list"
+    assert ':(exclude){LEDGER_REL}' in src
+    assert ':(exclude)benchmark/NOTES.md' not in src, "NOTES must stay in the clean check"
+
+
+def test_clean_check_runs_at_import_when_local_and_not_under_main():
+    src = (ROOT / "deploy" / "modal_vllm.py").read_text()
+    guard = 'if modal.is_local() and __name__ != "__main__":\n    _require_clean_commit()'
+    assert guard in src
+    # and it sits before the __main__ block, i.e. at module import
+    assert src.index(guard) < src.index('if __name__ == "__main__":')
+
+
+def test_calibration_passes_the_local_snapshot_as_tokenizer(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        class P: returncode = 0; stdout = ""; stderr = ""
+        return P()
+
+    monkeypatch.setattr(sl.subprocess, "run", fake_run)
+    sl.run_calibration(tmp_path, 8, 4, 83)
+    cmd = seen["cmd"]
+    i = cmd.index("--tokenizer")
+    assert cmd[i + 1] == str(sl.snapshot_path())
+    assert cmd[i + 1].endswith(sl.MODEL_SHA)
+    assert "--ignore-eos" not in cmd
+
+
+def test_smoke_plan_now_requires_calibration_to_exit_zero(tmp_path):
+    descs = [d for d, *_ in sl.expectations_for(tmp_path, sl.PLANS["smoke"])]
+    assert "calibration exited 0" in descs
+    assert "model implementation was recorded" in descs
+
+
+def test_model_impl_lines_capture_the_registry_decision():
+    log = ("(APIServer pid=17) INFO [model.py:788] Resolved architecture: LlamaForCausalLM\n"
+           "(EngineCore pid=63) INFO [base.py:189] Using Transformers modeling backend.\n"
+           "(EngineCore pid=63) INFO [utils.py:415] Backends selected for TransformersForCausalLM (...)\n"
+           "unrelated\n")
+    lines = sl.model_impl_lines(log)
+    assert len(lines) == 3 and "Transformers modeling backend" in lines[1]
+
+
+def test_gzip_roundtrip_through_replay_materialize(tmp_path):
+    sys.path.insert(0, str(ROOT / "benchmark"))
+    import replay_metrics as rm
+    s = sl.OpenMetricsStream(tmp_path / "metrics" / "vllm.openmetrics")
+    s.append(TEXT, 1.0); s.finish()
+    gz = sl.gzip_file(tmp_path / "metrics" / "vllm.openmetrics")
+    assert gz.name == "vllm.openmetrics.gz" and not (tmp_path / "metrics" / "vllm.openmetrics").exists()
+    plain = rm.materialize(gz, tmp_path / "work")
+    assert plain.name == "vllm.openmetrics"
+    assert plain.read_text().endswith("# EOF\n")
+    # a plain stream passes through untouched
+    assert rm.materialize(plain, tmp_path / "work2") == plain
+
+
+def test_loader_falls_back_to_chunk_counts_when_usage_is_absent(tmp_path):
+    """The gateway path drops the usage chunk (NOTES). The report must still carry output
+    tokens, and must say they came from chunks, not usage."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            self.rfile.read(n)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("X-Routed-Backend", "openai")
+            self.end_headers()
+            for tok in ("a", "b", "c"):
+                self.wfile.write(f'data: {json.dumps({"choices":[{"delta":{"content":tok}}]})}\n\n'.encode())
+            # finish chunk, no usage chunk at all -- what the gateway sends today
+            self.wfile.write(f'data: {json.dumps({"choices":[{"delta":{},"finish_reason":"stop"}]})}\n\n'.encode())
+            self.wfile.write(b"data: [DONE]\n\n")
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        proc = subprocess.run([sys.executable, str(ROOT / "benchmark" / "part3_load.py"),
+                               "--base-url", f"http://127.0.0.1:{srv.server_port}",
+                               "--path-label", "gateway", "--model", "m", "-n", "2", "-c", "1",
+                               "--max-tokens", "3", "--label", "t", "--out", str(tmp_path)],
+                              capture_output=True, text=True, timeout=60)
+    finally:
+        srv.shutdown()
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    report = (tmp_path / "report.txt").read_text()
+    assert "tokens_source=chunks" in report
+    assert "usage_present=0" in report
+    assert "output_tokens_total=6" in report
+    assert "hit_max_tokens=2" in report, "3 chunks against max_tokens=3 counts as hitting it"

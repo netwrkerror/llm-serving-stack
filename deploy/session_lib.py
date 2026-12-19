@@ -258,6 +258,16 @@ class OpenMetricsStream:
 # Small HTTP helpers (stdlib only; httpx is present but urllib keeps this importable
 # anywhere).
 # ----------------------------------------------------------------------------------------
+def gzip_file(path: Path) -> Path:
+    """gzip `path` in place (path -> path.gz), removing the original. Lossless."""
+    import gzip
+    out = path.with_suffix(path.suffix + ".gz")
+    with path.open("rb") as src, gzip.open(out, "wb", compresslevel=9) as dst:
+        shutil.copyfileobj(src, dst)
+    path.unlink()
+    return out
+
+
 def http_get(url: str, timeout: float = 5.0) -> tuple[int, str]:
     import urllib.error
     import urllib.request
@@ -505,6 +515,7 @@ def expectations_for(run_dir: Path, plan: Plan) -> list[tuple[str, Path | str, s
          f"|--async-scheduling-depth {ASYNC_SCHEDULING_DEPTH}", 1),
         ("CUDA graphs on (enforce_eager False)", vllm_log, "enforce_eager=False|--no-enforce-eager", 1),
         ("attention backend was recorded", facts, "^attention_backend_line=", 1),
+        ("model implementation was recorded", facts, "^model_impl_line=", 1),
         ("KV capacity line recorded verbatim", facts, "^kv_capacity_line=.*Maximum concurrency for", 1),
         ("startup duration recorded", facts, "^startup_total_s=[0-9.]+$", 1),
         ("container-to-launch time recorded", facts, "^startup_container_to_launch_s=[0-9.]+$", 1),
@@ -522,6 +533,10 @@ def expectations_for(run_dir: Path, plan: Plan) -> list[tuple[str, Path | str, s
         ("no cell skipped for the deadline", facts, "^cells_skipped_for_deadline=0$", 1),
         ("calibration not skipped for the deadline", facts, "^calibration_skipped_for_deadline=", 0),
     ]
+    if plan.calibration:
+        # The smoke run validated with calibration_rc=1 because only the *skip* was an
+        # expectation. A calibration that ran and failed is a failed calibration.
+        items.append(("calibration exited 0", facts, "^calibration_rc=0$", 1))
     for cell in plan.cells:
         report = run_dir / "cells" / cell.label / "report.txt"
         items.append((f"{cell.label}: all requests succeeded", report,
@@ -649,8 +664,24 @@ def startup_phases(log_text: str) -> dict:
 
 
 def snapshot_shas() -> list[str]:
-    d = HF_CACHE / f"models--{MODEL_REPO.replace('/', '--')}" / "snapshots"
+    d = snapshot_path().parent
     return sorted(p.name for p in d.iterdir()) if d.is_dir() else []
+
+
+# Which modeling implementation vLLM built. In 0.35.0 the registry maps LlamaForCausalLM
+# to the Transformers backend ("Using Transformers modeling backend."); recorded verbatim
+# so the condition is on file whichever way --model-impl is eventually pinned.
+_IMPL = re.compile(r"Resolved architecture:|Using Transformers modeling backend|Backends selected for|model_impl")
+
+
+def model_impl_lines(log_text: str) -> list[str]:
+    seen: list[str] = []
+    for line in log_text.splitlines():
+        if _IMPL.search(line):
+            t = line.strip()
+            if t not in seen:
+                seen.append(t)
+    return seen[:6]
 
 
 def cuda_version() -> str:
@@ -680,18 +711,25 @@ def run_load(cell_dir: Path, path: str, concurrency: int, n: int, label: str,
     return subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
 
 
+def snapshot_path() -> Path:
+    return HF_CACHE / f"models--{MODEL_REPO.replace('/', '--')}" / "snapshots" / MODEL_SHA
+
+
 def run_calibration(out_dir: Path, num_prompts: int, max_concurrency: int,
                     random_input_len: int) -> subprocess.CompletedProcess:
     """vLLM's own benchmark, matched to ours: same endpoint, temperature 0, 256 output
     tokens, no --ignore-eos (the gateway cannot forward it, so neither arm uses it).
 
-    Flags from vllm/benchmarks/serve.py in the 0.35.0 wheel.
+    Flags from vllm/benchmarks/serve.py in the 0.35.0 wheel. `--tokenizer` is the local
+    snapshot directory: the tool otherwise resolves the *served* name against the Hub,
+    which under HF_HUB_OFFLINE=1 fails -- the smoke run's calibration died exactly there.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = ["vllm", "bench", "serve",
            "--backend", "openai-chat", "--endpoint", "/v1/chat/completions",
            "--base-url", f"http://127.0.0.1:{VLLM_PORT}",
            "--model", SERVED_NAME, "--served-model-name", SERVED_NAME,
+           "--tokenizer", str(snapshot_path()),
            "--dataset-name", "random",
            "--random-input-len", str(random_input_len),
            "--random-output-len", str(MAX_TOKENS),
@@ -844,6 +882,8 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
         # because the phrasing is version-specific; the regex only has to find them.
         for line in attention_backend_lines(log_text):
             facts.put("attention_backend_line", line)
+        for line in model_impl_lines(log_text):
+            facts.put("model_impl_line", line)
         # Chat-template probe: one fixed message, max_tokens=1, prompt_tokens from usage.
         # Part 2 found a 15-token template gap between two Ollama endpoints; this is the
         # same question asked of vLLM, through both paths. The gateway forwards to the
@@ -943,13 +983,21 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
                     proc.kill()
         facts.put("elapsed_s", f"{time.monotonic() - t_start:.1f}")
 
-        # 10. Manifest, then validate. The manifest is what the pull-back checks against.
-        files = sorted(str(p.relative_to(run_dir)) for p in run_dir.rglob("*") if p.is_file())
-        (run_dir / "manifest.json").write_text(json.dumps(
-            {"run_id": run_id, "file_count": len(files) + 2, "files": files}, indent=2))
+        # 10. Compress the two metrics streams. A 45-minute session at a 5 s scrape
+        #     interval is ~25 MB of text that gzips 10-20x; replay_metrics.py decompresses.
+        for stream in (run_dir / "metrics").glob("*.openmetrics"):
+            gzip_file(stream)
+
+        # 11. Validate, then write the manifest LAST so its count is exact (it counts
+        #     itself). The pull-back refuses on anything but equality.
         valid = validate(run_dir)
         say(f"validity: {'VALID' if valid else 'INVALID'}")
         log.close()
+        files = sorted(str(p.relative_to(run_dir)) for p in run_dir.rglob("*")
+                       if p.is_file() and p.name != "manifest.json")
+        files.append("manifest.json")
+        (run_dir / "manifest.json").write_text(json.dumps(
+            {"run_id": run_id, "file_count": len(files), "files": files}, indent=2))
 
     return {"run_id": run_id, "valid": valid, "elapsed_s": round(time.monotonic() - t_start, 1),
-            "file_count": len(files) + 2, "cells_skipped": skipped}
+            "file_count": len(files), "cells_skipped": skipped}

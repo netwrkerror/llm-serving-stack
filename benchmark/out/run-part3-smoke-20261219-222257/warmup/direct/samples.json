@@ -1,0 +1,57 @@
+{
+ "conditions": {
+  "label": "warmup-direct",
+  "path": "direct",
+  "base_url": "http://127.0.0.1:8000",
+  "model": "llama-3.1-8b-instruct",
+  "requests": 2,
+  "concurrency": 2,
+  "max_tokens": 256,
+  "temperature": 0,
+  "warmup": true,
+  "wall_s": 5.694167468000003,
+  "wall_clock_start": 1797719074.781917
+ },
+ "samples": [
+  {
+   "index": 0,
+   "nonce": "ba1e7e3fafe9",
+   "prompt_index": 0,
+   "started_wall": 1797719074.82617,
+   "started_at": 0.04425384700000734,
+   "status": 200,
+   "ttft": 0.06026776299999881,
+   "first_token_wall": 1797719074.8864493,
+   "ended_wall": 1797719080.4554534,
+   "e2e": 5.629271966000005,
+   "prompt_tokens": 89,
+   "completion_tokens": 256,
+   "chunk_tokens": 256,
+   "finish_reason": "length",
+   "hit_max_tokens": true,
+   "routed_backend": null,
+   "request_id": null,
+   "error": null
+  },
+  {
+   "index": 1,
+   "nonce": "64e50a15b782",
+   "prompt_index": 1,
+   "started_wall": 1797719074.8499568,
+   "started_at": 0.06804142299999683,
+   "status": 200,
+   "ttft": 0.06166390200000649,
+   "first_token_wall": 1797719074.91163,
+   "ended_wall": 1797719080.4759905,
+   "e2e": 5.626023853000007,
+   "prompt_tokens": 83,
+   "completion_tokens": 256,
+   "chunk_tokens": 256,
+   "finish_reason": "length",
+   "hit_max_tokens": true,
+   "routed_backend": null,
+   "request_id": null,
+   "error": null
+  }
+ ]
+}

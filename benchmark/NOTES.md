@@ -948,3 +948,56 @@ is in use now. `vllm:kv_cache_usage_perc` is used blocks over the fixed capacity
 (`block_pool.get_usage()`, `num_gpu_blocks - 1`), which is the quantity that answers "is
 the cache full". For the KV-saturation experiment the prediction has to be written against
 the gauge, and the `nvidia-smi` series kept as what it is: a floor on committed memory.
+
+## Part 3 — smoke run findings (2026-12-19, `run-part3-smoke-20261219-222257`)
+
+**Gateway bug, recorded and not fixed (Part 3 rule): the openai-kind stream parser drops
+the usage chunk.** `OpenAICompatBackend.generate_stream` breaks out of the SSE loop on the
+first chunk carrying `finish_reason`. The OpenAI protocol — and vLLM — send `usage` in a
+*separate, later* chunk with empty `choices`, so the gateway leaves before reading it.
+Three consequences, all visible in the smoke: the client gets no usage chunk on the
+gateway path (direct: 256/256 from usage; gateway: none), the gateway's own
+`request_completed.tokens` is the content-delta count wearing the backend-count label
+(`_completion_tokens` falls back silently), and the client sees `finish_reason: "stop"`
+where vLLM said `"length"`, because the gateway's final chunk hardcodes it. Part 2's
+README line "token metrics use the backend's count" is therefore true for Ollama and
+false for the openai kind. Queued as a gateway fix with a test that feeds the parser a
+finish_reason chunk followed by a usage chunk. For Part 3, `part3_load.py` records
+`tokens_source=usage|chunks` per request and the cell report says which it used; the
+baseline's gateway cells will report chunk counts and say so.
+
+**vLLM 0.35.0 serves Llama through the Transformers modeling backend by registry.**
+`models/registry.py:810` maps `"LlamaForCausalLM"` to `("transformers",
+"TransformersForCausalLM")`; the log says `Resolved architecture: LlamaForCausalLM` and
+then `Using Transformers modeling backend.`, with vLLM's own fused layers substituted in
+(`Fused: q_proj + k_proj + v_proj -> qkv_proj`). This is the engine's intended default
+in this version, not a fallback, but it is a condition every Part 3 number carries, and
+`--model-impl` (`auto|vllm|transformers|terratorch`) is explicit in 0.35.0. Recorded as
+`model_impl_line=` facts; whether to pin `--model-impl vllm` is decided before the
+baseline, not silently.
+
+**The smoke validated with a failed calibration.** `vllm bench serve` exited 1 — it tried
+to resolve the *served* model name against the Hub for a tokenizer, under
+`HF_HUB_OFFLINE=1` — and the run was still VALID, because the only calibration expectation
+was "not skipped for the deadline". A tool that ran and failed is a failed tool: the
+expectation `calibration_rc=0` is now declared whenever a plan has a calibration cell, and
+the tokenizer is passed as the local snapshot path.
+
+**Cold start, measured** (`facts.txt`): function entry → `vllm serve` launch 4.9 s;
+launch → `/health` 90.0 s; of which model load 9.8 s (weights 6.1 s, 14.96 GiB), engine
+init 39.2 s (compile 16.9 s = Dynamo 8.1 + graph 7.2; CUDA-graph capture 6 s; the rest
+KV profiling and warm-up), and 41.1 s unaccounted — process start, imports, the FlashInfer
+probe, API-server bring-up. `startup_compile_cache=miss`, cache directory on the
+`vllm-cache` Volume. The baseline is the first warm start; the difference is the first
+Part 3 number worth having. Also on file: CUDA runtime 13.0 (torch 2.14.0) on driver
+620.70.10 / CUDA 13.5; attention `FLASH_ATTN` (FlashAttention 2 — FA3 is Hopper-only);
+FlashInfer kernels disabled (no cubin, no nvcc); KV capacity 215,040 tokens = 6.56× the
+32,768 context; chat-template probe 41 prompt tokens on both paths.
+
+**The runner dirtied the tree it then required to be clean.** The download session's
+ledger row made the first smoke attempt refuse — after the image layer had rebuilt,
+because the check sat in the entrypoint body. Now: the ledger is excluded from the image
+and the clean check (the runner writes it); the check runs at module import under
+`modal.is_local()`, before the app starts; and `*.md` and `predictions/` are excluded
+from the image but kept in the check, because a person writes those and the run records
+their commit.
