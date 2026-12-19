@@ -507,6 +507,7 @@ def expectations_for(run_dir: Path, plan: Plan) -> list[tuple[str, Path | str, s
         ("attention backend was recorded", facts, "^attention_backend_line=", 1),
         ("KV capacity line recorded verbatim", facts, "^kv_capacity_line=.*Maximum concurrency for", 1),
         ("startup duration recorded", facts, "^startup_total_s=[0-9.]+$", 1),
+        ("container-to-launch time recorded", facts, "^startup_container_to_launch_s=[0-9.]+$", 1),
         ("compile cache verdict recorded", facts, "^startup_compile_cache=(hit|miss|mixed|unknown)$", 1),
         ("chat-template probe recorded", facts, "^template_probe_prompt_tokens_direct=[0-9]+$", 1),
         ("KV capacity was logged", vllm_log, "KV cache size: ", 1),
@@ -729,7 +730,11 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
     # download_weights() can still reach the Hub. A cache miss must fail in seconds, not
     # start a 16 GB download on the GPU clock.
     os.environ["HF_HUB_OFFLINE"] = "1"
+    # t_start is the function body's entry. Everything before vLLM is launched -- the
+    # nvidia-smi probe, torch import for the CUDA version, two pip freezes, the HF cache
+    # listing -- is container time the cold start pays for, and is recorded as such.
     t_start = time.monotonic()
+    entry_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     deadline = t_start + timeout_s - DEADLINE_MARGIN_S
     run_id = run_id or f"run-part3-{plan.name}-{time.strftime('%Y%m%d-%H%M%S')}"
     run_dir = RUNS_ROOT / run_id
@@ -757,6 +762,7 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
     }
     (run_dir / "conditions.json").write_text(json.dumps(conditions, indent=2))
     facts = Facts(run_dir / "facts.txt")
+    facts.put("function_entry_utc", entry_utc)
     facts.put("vllm_argv", " ".join(vllm_argv()))
 
     # 1. Facts that need no servers.
@@ -792,9 +798,13 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
         # place to be found: the non-default-args line, the engine-config repr, or this.
         vllm_log.write("argv: " + " ".join(vllm_argv()) + "\n")
         vllm_log.flush()
+        t_launch = time.monotonic()
         vllm_proc = subprocess.Popen(vllm_argv(), stdout=vllm_log, stderr=subprocess.STDOUT,
                                      env=dict(os.environ))
         facts.put("vllm_pid", vllm_proc.pid)
+        facts.put("vllm_launch_utc", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        # Function entry -> vLLM launch: the part of the cold start that is ours, not vLLM's.
+        facts.put("startup_container_to_launch_s", f"{t_launch - t_start:.1f}")
         waited = wait_http_ok(f"http://127.0.0.1:{VLLM_PORT}/health",
                               timeout_s=max(60, timeout_s - DEADLINE_MARGIN_S - 120),
                               proc=vllm_proc, interval=3.0)
@@ -804,7 +814,8 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
         # Startup, launch -> /health 200, split as far as the log allows. Recorded on
         # every session so a warm start (compile cache hit, weights in page cache) can be
         # compared with this cold one.
-        facts.put("startup_total_s", f"{waited:.1f}")
+        facts.put("startup_total_s", f"{waited:.1f}")                       # launch -> /health
+        facts.put("startup_entry_to_ready_s", f"{time.monotonic() - t_start:.1f}")  # entry -> /health
         phases = startup_phases(log_text)
         for k, v in phases.items():
             if k != "lines":
