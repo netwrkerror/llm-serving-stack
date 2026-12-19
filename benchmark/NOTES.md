@@ -917,3 +917,34 @@ The hash on every eval report now covers `run.py` as well as `prompts.jsonl`. Th
 file alone would have reported the same hash for a different test. Same class of mistake
 as `git diff HEAD` skipping untracked files: the thing being verified was right, the
 thing doing the verifying had a blind spot shaped exactly like the change.
+
+## Part 3 — queued before the first GPU session (2026-12-19)
+
+**(a) The gateway's default `temperature` (0.7) is not the backend's.** A client that sends
+no `temperature` gets 0.7 from `ChatCompletionRequest`'s default and the gateway forwards
+that number explicitly, while the same request sent straight to vLLM gets vLLM's own
+default (the model's `generation_config`, or 1.0). So "the same request" through the two
+paths is not the same request. For Part 3 the load generator sends `temperature: 0` on
+both arms, which sidesteps it. The contract question — should the gateway forward only
+what the client sent, and let the backend's default stand? — is deferred; it changes
+observable behaviour for every existing client and belongs in its own PR with a test.
+
+**(b) Fixed-length outputs are not possible through the gateway today.** `_payload`
+forwards `model, messages, temperature, top_p, max_tokens` and nothing else, and the
+schema sets no `extra=`, so pydantic silently drops `ignore_eos`, `min_tokens`, `seed`
+and `stop`. vLLM accepts `ignore_eos`; `vllm bench serve` uses it. The baseline therefore
+lets outputs run naturally and records how many reached `max_tokens` rather than forcing
+them, and the direct arm does **not** use `ignore_eos` either, or the arms would differ by
+more than the path. Queued for a later iteration of the baseline: forward `ignore_eos` /
+`min_tokens` through the gateway (a contract change, same PR shape as (a)), or measure a
+fixed-length cell direct-only and say so.
+
+**With lazy KV page commitment, `nvidia-smi` memory is not a measure of KV fullness.** In
+0.35.0 the extensible KV cache reserves the whole KV address range up front and commits
+physical pages on demand (`vllm/v1/worker/extensible_kv_cache.py`, "commits a prefix of
+blocks on demand"). So `memory.used` from `nvidia-smi` rises as pages are first touched and
+then stays high; it tells you how much of the cache has *ever* been committed, not how much
+is in use now. `vllm:kv_cache_usage_perc` is used blocks over the fixed capacity
+(`block_pool.get_usage()`, `num_gpu_blocks - 1`), which is the quantity that answers "is
+the cache full". For the KV-saturation experiment the prediction has to be written against
+the gauge, and the `nvidia-smi` series kept as what it is: a floor on committed memory.
