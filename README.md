@@ -69,6 +69,7 @@ VRAM, which is what makes aggressive batching practical.
 | Routing | Precedence: a named `model` wins, then `routing: {"tier": ...}`, then the key's policy, then prompt complexity. A named model is honoured as-is and never re-routed. `X-Model-Tier` / `X-Routed-Model` / `X-Routed-Backend` / `X-Routing-Policy` on the response |
 | Policy | Per-key `routing_policy`: `auto`, `local_only` (never a paid backend; automatic routes are downgraded, explicit ones get 403), or a pinned tier. See [benchmark/NOTES.md](benchmark/NOTES.md) for the full precedence table |
 | Fallback | A tier may list several backends. Tried **only before the first chunk reaches the client**; after that a failure is an in-band error chunk. A 400/404/413/422 is never retried — the next backend would give the same answer and charge for it |
+| First-byte budget | Optional per-tier deadline on the wait for the first chunk, **off by default**. Starts after the queue slot is granted, so queue wait never counts. Cancels and falls back; never hedges. See "Choosing a budget" in [benchmark/RESULTS.md](benchmark/RESULTS.md) before setting one — the right value is a property of your admission setting and prompt lengths, not of the backend |
 | Backends | `ollama`, `openai` (vLLM / TGI / Ollama's `/v1`), and `bedrock` (Converse API, async via aioboto3). Built per kind at startup, closed on shutdown. **Bedrock is untested against the live API** — see [benchmark/RESULTS.md](benchmark/RESULTS.md) |
 | Auth | API key middleware — **off by default**, set `GATEWAY_AUTH_ENABLED` and `GATEWAY_API_KEYS` |
 | Rate limiting | Per-key requests/min and token budget — **off by default**, set `GATEWAY_RATE_LIMIT_ENABLED` |
@@ -165,10 +166,17 @@ for chunk in client.chat.completions.create(
 make test
 ```
 
-Creates `.venv` on first run. Covers the rate limiter (per-key windows, both budgets,
-reset) and the auth middleware (missing/bad/valid keys, open paths). It does **not**
-cover the gateway's request path, backends, or metrics — those were verified by running
-the stack, not by tests.
+Creates `.venv` on first run. 220 tests across nine files: routing precedence and the
+explicit-model invariant, per-key policy and fallback chains, the first-byte budget,
+stream cancellation on disconnect (including a shield test that asserts the *unshielded*
+path fails), Bedrock request translation, the rate limiter, the auth middleware, the
+eval's mechanical checks pinned against the completions that broke them, and the
+benchmark runners' own validity machinery. The citation audit over `RESULTS.md` runs as a
+warning, not a failure.
+
+What tests do **not** cover: anything that needs a live backend. The measured behaviour
+in `benchmark/RESULTS.md` came from running the stack, and every number there names the
+run directory it came from.
 
 ### Benchmark
 
@@ -288,10 +296,10 @@ All three signals, correlated: a log line carries the `trace_id` of its trace.
 | `llm_tokens_per_second` | Generation throughput, excluding queue wait |
 | `llm_tokens_generated_total` | Cumulative token count. Excludes cancelled requests — the count comes from a final chunk a disconnected client never gets |
 | `llm_requests_cancelled_total` | Streaming requests whose client hung up mid-stream. Separate from `llm_requests_total` so success/error ratios there keep their meaning |
-| `llm_fallbacks_total` | Times a tier's next backend was tried after the previous failed. Labelled by `tier`, `from_kind`, `to_kind`, `reason`. Only ever incremented **before** the first chunk reaches the client |
+| `llm_fallbacks_total` | Times a tier's next backend was tried after the previous failed. Labelled by `tier`, `from_kind`, `to_kind`, `reason` (`upstream_error`, `no_output`, `first_byte_timeout`, …). Only ever incremented **before** the first chunk reaches the client |
 | `llm_policy_downgrades_total` | Automatic routes rewritten to a cheaper tier by `local_only`. Labelled by `from_tier`, `to_tier`; `X-Model-Tier` reports the tier that served the request |
 
-Every request carries a `req_id`, returned as `X-Request-Id` and present on every log line for that request — including `slot_acquired` (when it left the queue), `backend_stream_closed` (how long `aclose()` took) and `request_cancelled`. `/health` returns `now_ms`, the server's own wall clock, so a caller can measure the offset between its clock and the gateway's rather than assume it is zero.
+Every request carries a `req_id`, returned as `X-Request-Id` and present on every log line for that request — including `slot_acquired` (when it left the queue), `backend_stream_closed` (how long `aclose()` took) and `request_cancelled`. `request_completed` carries `first_byte_ms` — the post-slot wait for the first chunk, which is the quantity a first-byte budget bounds and the one to read when choosing a value. `/health` returns `now_ms`, the server's own wall clock, so a caller can measure the offset between its clock and the gateway's rather than assume it is zero.
 
 ### Trace spans
 
@@ -331,8 +339,12 @@ with no configuration; turn them on explicitly.
 | `GATEWAY_RATE_LIMIT_ENABLED` | `false` | **off by default** |
 | `GATEWAY_MAX_REQUESTS_PER_MINUTE` | `60` | per key, fixed window |
 | `GATEWAY_MAX_TOKENS_PER_MINUTE` | `10000` | charged upfront from `max_tokens` |
+| `GATEWAY_TIER_FAST_FIRST_BYTE_BUDGET` / `_BALANCED_` / `_POWERFUL_` | `0` (off) | seconds a tier's backend gets to produce its first chunk before the next backend in its chain is tried. Measured from slot grant, not arrival. Applies only while a *different* backend remains; never on the last entry, never to an explicitly named model, never on the non-streaming path |
 | `GATEWAY_TRACING_ENABLED` | `false` (`true` in compose) | |
 | `GATEWAY_OTLP_ENDPOINT` | `http://localhost:4317` | **tested with Jaeger only** |
+| `GATEWAY_GC_INTERVAL_SECONDS` | `0` (off) | **diagnostic only.** Forces `gc.collect()` on a timer. Exists to prove the cause of the late-finalization fault measured in Stage 1b, not to fix it |
+| `GATEWAY_DIAG_STUCK_SECONDS` | `0` (off) | **diagnostic only.** Reports a streaming request whose cleanup has not run after this long, with what still references its generator. Perturbs what it measures — see the observer effect in `benchmark/NOTES.md` |
+| `GATEWAY_GC_SAVEALL` | `false` | **diagnostic only.** `gc.DEBUG_SAVEALL`; memory grows for as long as it is on |
 
 ---
 
@@ -373,10 +385,10 @@ and TGI support as untested.
 ```
 llm-serving-stack/
 ├── gateway/
-│   ├── main.py         FastAPI app — routes, admission control, SSE, spans
-│   ├── backend.py      Backend protocol + Ollama and OpenAI-compatible clients
-│   ├── router.py       Prompt-complexity tier selection
-│   ├── auth.py         API key middleware
+│   ├── main.py         FastAPI app — routes, admission control, SSE, spans, fallback, first-byte budget
+│   ├── backend.py      Backend protocol + Ollama, OpenAI-compatible and Bedrock clients
+│   ├── router.py       Tier selection: named model › routing.tier › key policy › classify()
+│   ├── auth.py         API key middleware, per-key routing policy
 │   ├── limiter.py      Fixed-window request and token budget
 │   ├── metrics.py      Prometheus metric definitions
 │   ├── tracing.py      OpenTelemetry setup
@@ -386,10 +398,27 @@ llm-serving-stack/
 │   ├── Dockerfile
 │   └── requirements.txt
 ├── benchmark/
-│   ├── bench.py        5-scenario benchmark
-│   ├── run_suite.sh    Full comparison run, aborts on a bad Ollama setting
-│   └── RESULTS.md      Measured numbers, with conditions
-├── tests/              Rate limiter and auth middleware (make test)
+│   ├── RESULTS.md      Measured numbers; every table names the run directory it came from
+│   ├── NOTES.md        What was learned, including what was wrong first
+│   ├── run_suite.sh                 Part 1: the 5-scenario comparison at NUM_PARALLEL 1 vs 4
+│   ├── run_disconnect.sh            Stage 1: client disconnects mid-stream
+│   ├── run_queued_disconnect.sh     Stage 1b: disconnect with a request queued behind it
+│   ├── run_fallback.sh              Stage 3: primary killed mid-run
+│   ├── run_first_byte_budget.sh     budget under overload, and at matched admission
+│   ├── run_stalled_backend.sh       budget against a backend that accepts and never answers
+│   ├── lib/validity.sh              declare expectations before a run, VALID/INVALID after
+│   ├── runmeta.py                   refuse to report an INVALID or incomplete run
+│   ├── check_citations.py           list RESULTS tables with numbers and no cited source
+│   ├── bench.py, disconnect.py, queued_disconnect.py, fallback_load.py   load generators
+│   ├── stall_server.py              a backend that stalls, timing each connection from its side
+│   └── after_close.py, budget_analysis.py, stall_intervals.py, ...       per-run analysis
+├── eval/
+│   ├── prompts.jsonl   30 fixed prompts; the commit hash is part of every report's conditions
+│   ├── run.py          runs them through each tier at temperature 0
+│   ├── report.py       merges hand grades, verifies completion hashes
+│   ├── replay.py       re-grades a finished run with the current checks, without re-running
+│   └── grades.jsonl    two graders per item; the author's column is the result
+├── tests/              220 tests (make test) — see "Tests" above
 ├── observability/
 │   ├── prometheus.yml
 │   ├── loki/           Log store config
@@ -397,6 +426,10 @@ llm-serving-stack/
 │   └── grafana/        Auto-provisioned datasources + dashboard
 ├── docker-compose.yml
 ```
+
+Run output lands in `benchmark/out/run-<label>-<timestamp>/` (gitignored). Runs are
+never destroyed; a run that fails its own declared expectations is kept and marked
+`INVALID`, and the report scripts refuse to read its numbers.
 
 ---
 
