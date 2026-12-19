@@ -1765,3 +1765,45 @@ Source for the figures cited as measured below:
 | Output-length sensitivity of the at-capacity figure | **untested** at `max_tokens=400`; the ~60-token figure is the only one measured |
 | Whether a cancelled attempt is billed for input tokens | **untested, Bedrock** |
 | A tier whose chain crosses **kinds with different latencies** | untested — both backends here are local Ollama |
+
+
+---
+
+## Eval set v2: the four checks, corrected (2026-12-19)
+
+v1 (`1bad7ca`) had four mechanical checks that disagreed with the hand grades, recorded
+above under "wrong in four places, in both directions". **v1's numbers are final and are
+not re-run under that name.** v2 corrects the checks; nothing has been measured with it
+yet.
+
+The correction is shown, not asserted: `eval/replay.py` applies the v2 checks to v1's
+stored completions and compares each changed cell with the author's `content` grade.
+
+Source: `run-eval-1bad7ca-20261116-174250/replay.txt`
+
+| prompt | tier | v1 check | v2 check | author | |
+|--------|------|----------|----------|--------|---|
+| `code-02` | fast | pass | **FAIL** | FAIL | agrees — `from typing import Add` does not import; the new `python` check executes the code |
+| `code-04` | balanced | FAIL | **pass** | pass | agrees — `` `-L` `` with a backtick boundary |
+| `code-08` | fast | FAIL | **pass** | pass | agrees — `--format=%s` prints one line per commit |
+| `code-08` | balanced | FAIL | **pass** | pass | agrees — `--format=oneline` |
+| `code-06` | fast | pass | **FAIL** | pass | **stricter than the author, by design** — see below |
+| `code-06` | balanced | pass | **FAIL** | pass | same |
+
+Six cells change. Four now match the hand grade. No cell the author did not flag has
+moved, which is the test that this is a correction and not a different eval.
+
+**`code-06` is the one place v2 overrules the author.** Both tiers answered `\d{4}`, and
+the author passed both with the note that, unanchored, it also matches inside `12345`.
+The prompt says *exactly* four digits; `^\d{4}$` is the answer to that, and v2 requires
+the anchors. This lowers both tiers' code-content by one relative to the hand grade and
+cannot change the tier comparison, because both gave the same answer.
+
+What v2 does not do: touch any prompt's wording, change the other 26 checks, or
+re-grade v1. The hash recorded in every report now covers `eval/run.py` as well as
+`prompts.jsonl`, because the `python` check type is a change to how a check is
+*evaluated*, and that would otherwise have been invisible in a run's conditions.
+
+| | |
+|---|---|
+| v2 pass rates per tier | **not yet run.** A run needs both local tiers and the author's grading pass; it is queued behind the Bedrock cells so `powerful` can be included in the same set |
