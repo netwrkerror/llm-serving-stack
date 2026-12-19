@@ -1,0 +1,315 @@
+"""
+Part 3: vLLM 0.35.0 on a Modal L40S, behind the same gateway, in one container.
+
+  python deploy/modal_vllm.py --plan smoke                  # estimate, ceiling, remaining; NO Modal contact
+  modal run deploy/modal_vllm.py --plan download            # weights to the cache Volume (CPU only)
+  modal run deploy/modal_vllm.py --plan smoke               # 10-minute ceiling
+  modal run deploy/modal_vllm.py --plan baseline            # 45-minute ceiling
+
+`modal run` builds every image the app references as soon as the app starts, even if no
+function is called -- so there is no such thing as a free `modal run`. The estimate path
+is plain `python`, which imports this file and never starts the app.
+
+Design decisions this file implements (see the Part 3 prompt):
+  1. vLLM, the gateway and the load generator share one container and talk over
+     127.0.0.1. Nothing runs on the laptop but `modal run` and the pull-back.
+  2. A session is one scripted `modal run`; the function `timeout` is the spend ceiling.
+     Ephemeral apps stop when the local process exits (modal.com/docs/guide/apps), so
+     nothing is left running. No `modal deploy` anywhere in this file.
+  3. The container's code is a commit: this refuses to run from a dirty tree and records
+     the commit hash in the run's conditions. No `git clone` inside the container.
+  4. Two virtualenvs: vLLM 0.35.0 needs fastapi>=0.133, starlette>=1.0.1, pydantic>=2.12
+     and opentelemetry>=1.45.1; the gateway pins fastapi 0.115.0, starlette 0.38.6,
+     pydantic 2.9.2, opentelemetry 1.27.0, and the starlette pin is load-bearing for
+     Part 2's disconnect results. So the gateway gets /opt/gateway.
+
+Credentials: the Modal token lives in ~/.modal.toml; the Hugging Face token is the Modal
+Secret `huggingface-secret` exposing HF_TOKEN. Neither is written anywhere by this file.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import modal
+
+# The in-container library is imported lazily inside functions (it lives in the image at
+# /repo/deploy). On the laptop it is imported from the working tree for the plan table
+# and the ceiling math, which need no Modal.
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+from session_lib import PLANS, Rates, ceiling_usd  # noqa: E402
+
+APP_NAME = "llm-serving-part3"
+app = modal.App(APP_NAME)
+
+# ----------------------------------------------------------------------------------------
+# Reservations. cpu/memory are your decision 4; they are also part of the ceiling.
+# ----------------------------------------------------------------------------------------
+SESSION_CPU = 8.0
+SESSION_MEM_MIB = 32768
+DOWNLOAD_CPU = 2.0
+DOWNLOAD_MEM_MIB = 8192
+DOWNLOAD_TIMEOUT_S = 1800
+
+RATES = Rates()
+LEDGER = REPO_ROOT / "benchmark" / "part3-budget.md"
+PART3_CAP_USD = 40.0
+
+# ----------------------------------------------------------------------------------------
+# Volumes and the Secret
+# ----------------------------------------------------------------------------------------
+# modal.Volume.from_name(name, create_if_missing=True): modal.com/docs/guide/volumes.
+hf_volume = modal.Volume.from_name("huggingface-cache", create_if_missing=True)
+vllm_volume = modal.Volume.from_name("vllm-cache", create_if_missing=True)
+runs_volume = modal.Volume.from_name("llm-serving-runs", create_if_missing=True)
+VOLUMES = {"/cache/hf": hf_volume, "/cache/vllm": vllm_volume, "/runs": runs_volume}
+
+# required_keys makes a secret that lacks HF_TOKEN fail at function start, not at the
+# gated download. HF_TOKEN is the current variable name; HUGGING_FACE_HUB_TOKEN is
+# deprecated (huggingface_hub docs, environment_variables).
+hf_secret = modal.Secret.from_name("huggingface-secret", required_keys=["HF_TOKEN"])
+
+# ----------------------------------------------------------------------------------------
+# Image
+# ----------------------------------------------------------------------------------------
+# Python 3.12: the vLLM wheel is cp38-abi3 for >=3.11,<3.15; torch 2.14.0 has a cp312
+# wheel; pydantic-core 2.23.4 (the gateway's pydantic 2.9.2) has cp312 and no cp314.
+#
+# add_local_dir(copy=True) bakes the files into a layer, which the 1.7.0 docstring says
+# "is required if you want to run additional build steps after this one" -- the gateway
+# venv is built from the copied requirements file. `ignore` keeps benchmark/out out.
+image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install(f"vllm==0.35.0")
+    .env({
+        # huggingface_hub reads HF_HUB_CACHE; default is ~/.cache/huggingface/hub.
+        "HF_HUB_CACHE": "/cache/hf/hub",
+        # vLLM's compile/kernel cache root (vllm/envs.py:34), default ~/.cache/vllm.
+        "VLLM_CACHE_ROOT": "/cache/vllm",
+        "HF_XET_HIGH_PERFORMANCE": "1",
+        "PYTHONUNBUFFERED": "1",
+    })
+    .add_local_dir(REPO_ROOT / "gateway", "/repo/gateway", copy=True, ignore=["__pycache__"])
+    .run_commands(
+        "python -m venv /opt/gateway",
+        "/opt/gateway/bin/pip install --no-cache-dir -r /repo/gateway/requirements.txt",
+    )
+    .add_local_dir(REPO_ROOT / "benchmark", "/repo/benchmark", copy=True,
+                   ignore=["out", "__pycache__", "*.pyc"])
+    .add_local_dir(REPO_ROOT / "deploy", "/repo/deploy", copy=True, ignore=["__pycache__"])
+)
+
+
+# ----------------------------------------------------------------------------------------
+# Weights, CPU only
+# ----------------------------------------------------------------------------------------
+@app.function(image=image, cpu=DOWNLOAD_CPU, memory=DOWNLOAD_MEM_MIB,
+              timeout=DOWNLOAD_TIMEOUT_S, volumes={"/cache/hf": hf_volume},
+              secrets=[hf_secret])
+def download_weights() -> dict:
+    """Download the pinned revision into the Hugging Face cache Volume. No GPU."""
+    import time
+
+    from huggingface_hub import snapshot_download
+
+    sys.path.insert(0, "/repo/deploy")
+    from session_lib import HF_CACHE, MODEL_REPO, MODEL_SHA
+
+    t0 = time.monotonic()
+    # original/* is the 16 GB of consolidated .pth checkpoints vLLM never reads.
+    path = snapshot_download(MODEL_REPO, revision=MODEL_SHA, cache_dir=str(HF_CACHE),
+                             ignore_patterns=["original/*"])
+    assert Path(path).name == MODEL_SHA, f"snapshot dir {path} is not the pinned SHA"
+    size = sum(p.stat().st_size for p in Path(path).rglob("*") if p.is_file())
+    hf_volume.commit()
+    return {"snapshot": path, "bytes": size, "elapsed_s": round(time.monotonic() - t0, 1)}
+
+
+# ----------------------------------------------------------------------------------------
+# GPU sessions: one function per plan, because `timeout` is a decorator constant and the
+# timeout *is* the ceiling.
+# ----------------------------------------------------------------------------------------
+def _session_body(plan_name: str, commit: str, ceiling: float) -> dict:
+    sys.path.insert(0, "/repo/deploy")
+    from session_lib import PLANS as _PLANS, Rates as _Rates, run_session
+
+    plan = _PLANS[plan_name]
+    result = run_session(plan_name=plan_name, commit=commit, rates=_Rates(**RATES.__dict__),
+                         timeout_s=plan.timeout_s, ceiling=ceiling,
+                         cpu_cores=SESSION_CPU, mem_mib=SESSION_MEM_MIB)
+    # Make the run directory visible outside the container.
+    runs_volume.commit()
+    return result
+
+
+SESSIONS: dict[str, modal.Function] = {}
+for _name, _plan in PLANS.items():
+    SESSIONS[_name] = app.function(
+        image=image,
+        gpu="L40S",                       # modal.com/docs/guide/gpu
+        cpu=SESSION_CPU,                  # physical cores (modal.com/docs/guide/resources)
+        memory=SESSION_MEM_MIB,           # MiB
+        timeout=_plan.timeout_s,          # seconds; the spend ceiling
+        volumes=VOLUMES,
+        secrets=[hf_secret],
+        name=f"session_{_name}",
+    )(_session_body)
+
+
+# ----------------------------------------------------------------------------------------
+# Budget ledger
+# ----------------------------------------------------------------------------------------
+_ROW = re.compile(r"^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*\$?([\d.]+)\s*\|"
+                  r"\s*\$?([\d.]+)\s*\|\s*\$?([\d.]*)\s*\|")
+
+
+def ledger_remaining(path: Path = LEDGER, cap: float = PART3_CAP_USD) -> float:
+    """Cap minus the sum of each row's actual cost where filled, else its ceiling.
+
+    Reserving the ceiling until the dashboard figure is written in keeps the refusal
+    check conservative: a session that has not been reconciled counts at its maximum.
+    """
+    spent = 0.0
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            m = _ROW.match(line)
+            if not m:
+                continue
+            _date, _session, _purpose, _estimate, ceiling, actual = m.groups()
+            spent += float(actual) if actual else float(ceiling)
+    return round(cap - spent, 2)
+
+
+def ledger_append(path: Path, date: str, session: str, purpose: str, estimate: float,
+                  ceiling: float, remaining_after: float) -> None:
+    row = (f"| {date} | {session} | {purpose} | ${estimate:.2f} | ${ceiling:.2f} | "
+           f" | ${remaining_after:.2f} |\n")
+    with path.open("a") as f:
+        f.write(row)
+
+
+# ----------------------------------------------------------------------------------------
+# Local entrypoint: estimate, refuse, confirm, run, pull back, record.
+# ----------------------------------------------------------------------------------------
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def _estimate_usd(plan_name: str) -> float:
+    """A rough expected cost: the ceiling scaled by how much of the timeout we expect to
+    use. Smoke ~70% (startup dominates), baseline ~60%. The ceiling is the number that
+    matters for the refusal; the estimate is for the ledger's first column."""
+    plan = PLANS[plan_name]
+    c = ceiling_usd(plan.timeout_s, SESSION_CPU, SESSION_MEM_MIB, RATES)
+    return round(c * {"smoke": 0.7, "baseline": 0.6}.get(plan_name, 0.7), 2)
+
+
+def _plan_costs(plan: str) -> tuple[float, float]:
+    """(estimate, ceiling) in USD for a plan name, or exit on an unknown plan."""
+    if plan == "download":
+        ceiling = ceiling_usd(DOWNLOAD_TIMEOUT_S, DOWNLOAD_CPU, DOWNLOAD_MEM_MIB, RATES, gpu=False)
+        return round(ceiling * 0.5, 2), ceiling
+    if plan in PLANS:
+        return _estimate_usd(plan), ceiling_usd(PLANS[plan].timeout_s, SESSION_CPU, SESSION_MEM_MIB, RATES)
+    raise SystemExit(f"unknown plan {plan!r}; one of download, {', '.join(PLANS)}")
+
+
+def _print_budget(plan: str) -> tuple[float, float, float]:
+    """Print estimate, ceiling and remaining; exit if the ceiling is not affordable."""
+    estimate, ceiling = _plan_costs(plan)
+    remaining = ledger_remaining()
+    print(f"plan:       {plan}")
+    print(f"rates:      L40S ${RATES.gpu_l40s_per_s}/s, CPU ${RATES.cpu_per_core_s}/core/s, "
+          f"mem ${RATES.mem_per_gib_s}/GiB/s  (read {RATES.read_on}, {RATES.source})")
+    if plan != "download":
+        p = PLANS[plan]
+        print(f"reserve:    gpu=L40S cpu={SESSION_CPU} memory={SESSION_MEM_MIB} MiB "
+              f"timeout={p.timeout_s}s")
+    else:
+        print(f"reserve:    cpu={DOWNLOAD_CPU} memory={DOWNLOAD_MEM_MIB} MiB "
+              f"timeout={DOWNLOAD_TIMEOUT_S}s, no GPU")
+    print(f"estimate:   ${estimate:.2f}")
+    print(f"ceiling:    ${ceiling:.2f}   (timeout x reserved rates)")
+    print(f"remaining:  ${remaining:.2f} of ${PART3_CAP_USD:.2f}  (benchmark/part3-budget.md)")
+    if ceiling > remaining:
+        raise SystemExit(f"REFUSING: ceiling ${ceiling:.2f} exceeds remaining ${remaining:.2f}")
+    return estimate, ceiling, remaining
+
+
+def _require_clean_commit() -> str:
+    dirty = _git("status", "--porcelain")
+    if dirty:
+        raise SystemExit("REFUSING: working tree is not clean; commit first.\n" + dirty)
+    commit = _git("rev-parse", "--short=12", "HEAD")
+    print(f"commit:     {commit}")
+    return commit
+
+
+@app.local_entrypoint()
+def main(plan: str = "smoke", yes: bool = False) -> None:
+    """The spending path. For a no-contact estimate use:  python deploy/modal_vllm.py --plan X
+
+    `modal run` builds every image the app references as soon as the app starts, so a
+    dry run through this entrypoint is not free of side effects -- the first one built
+    the vLLM image. The __main__ block below never imports anything that talks to Modal.
+    """
+    today = subprocess.run(["date", "+%Y-%m-%d"], capture_output=True, text=True).stdout.strip()
+    estimate, ceiling, remaining = _print_budget(plan)
+    commit = _require_clean_commit()
+    if not yes:
+        answer = input("Proceed? [y/N] ").strip().lower()
+        if answer != "y":
+            print("aborted.")
+            return
+    if plan == "download":
+        result = download_weights.remote()
+        print(json.dumps(result, indent=2))
+        ledger_append(LEDGER, today, "download", "weights to Volume (CPU)", estimate, ceiling,
+                      round(remaining - ceiling, 2))
+        print("ledger row appended; fill `actual` from the Modal dashboard.")
+        return
+
+    result = SESSIONS[plan].remote(plan, commit, ceiling)
+    print(json.dumps(result, indent=2))
+    run_id = result["run_id"]
+
+    # Pull back, then check the count against the run's own manifest.
+    dest = REPO_ROOT / "benchmark" / "out" / run_id
+    dest.mkdir(parents=True, exist_ok=True)
+    print(f"pulling {run_id} -> {dest}")
+    subprocess.run(["modal", "volume", "get", "--force", "llm-serving-runs", run_id,
+                    str(dest.parent)], check=True)
+    got = sum(1 for p in dest.rglob("*") if p.is_file())
+    manifest = json.loads((dest / "manifest.json").read_text())
+    ok = got >= manifest["file_count"] - 1   # manifest.json counts itself and validate log
+    print(f"pulled {got} files; manifest says {manifest['file_count']} -> "
+          f"{'OK' if ok else 'MISMATCH'}")
+    for marker in ("VALID", "INVALID"):
+        if (dest / marker).is_file():
+            print(f"run is {marker}: {(dest / marker).read_text().strip()}")
+
+    ledger_append(LEDGER, today, plan, f"{run_id}", estimate, ceiling,
+                  round(remaining - ceiling, 2))
+    print("ledger row appended; fill `actual` from the Modal dashboard, then run "
+          "`modal app list` and confirm nothing from this project is running.")
+
+
+if __name__ == "__main__":
+    # No-contact dry run: estimate, ceiling, remaining, and the clean-tree check, with no
+    # app start and therefore no image build. `modal run` is only for spending.
+    import argparse
+    ap = argparse.ArgumentParser(description="Part 3 budget dry run (no Modal contact)")
+    ap.add_argument("--plan", default="smoke")
+    a = ap.parse_args()
+    _print_budget(a.plan)
+    try:
+        _require_clean_commit()
+    except SystemExit as exc:
+        print(exc)
+    print("dry run: nothing started, nothing charged.")
