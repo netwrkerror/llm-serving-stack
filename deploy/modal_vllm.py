@@ -36,12 +36,18 @@ from pathlib import Path
 
 import modal
 
-# The in-container library is imported lazily inside functions (it lives in the image at
-# /repo/deploy). On the laptop it is imported from the working tree for the plan table
-# and the ceiling math, which need no Modal.
+# session_lib lives beside this file on the laptop (deploy/) and at /repo/deploy in the
+# image. Modal mounts the entrypoint itself at /root/modal_vllm.py, so Path(__file__) is
+# the wrong place to look inside the container -- the first download session failed on
+# exactly that import. Search both; fail loudly if neither has it.
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
-sys.path.insert(0, str(HERE))
+for _cand in (HERE, Path("/repo/deploy")):
+    if (_cand / "session_lib.py").is_file():
+        sys.path.insert(0, str(_cand))
+        break
+else:
+    raise ImportError(f"session_lib.py not found beside {__file__} or in /repo/deploy")
 from session_lib import PLANS, Rates, ceiling_usd  # noqa: E402
 
 APP_NAME = "llm-serving-part3"
