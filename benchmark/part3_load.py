@@ -236,6 +236,8 @@ async def main() -> int:
         f"e2e_p90_s={fmt_s(pct(e2es, 90))}",
         f"e2e_max_s={fmt_s(max(e2es) if e2es else None)}",
         f"output_tokens_total={total_out}",
+        f"chunk_tokens_total={sum(s.chunk_tokens for s in ok)}",
+        f"usage_tokens_total={sum(s.completion_tokens for s in ok if s.completion_tokens is not None)}",
         f"output_tps_aggregate={(total_out / wall) if wall > 0 else 0:.1f}",
         f"output_tps_per_request_p50={fmt_s(pct(per_req_tps, 50)) if per_req_tps else '-'}",
         f"hit_max_tokens={sum(1 for s in ok if s.hit_max_tokens)}",

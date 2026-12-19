@@ -161,6 +161,10 @@ def vllm_argv() -> list[str]:
         "--async-scheduling",                                      # arg_utils.py:843, default on
         "--async-scheduling-depth", str(ASYNC_SCHEDULING_DEPTH),   # arg_utils.py:844
         "--no-enforce-eager",                                      # config/model.py:298, default False
+        # In 0.35.0 the registry maps LlamaForCausalLM to the Transformers backend
+        # (models/registry.py:810); there is no native entry for --model-impl vllm to
+        # select. Stated so the condition is explicit, and checked below.
+        "--model-impl", "auto",                                    # config/model.py:425
         "--host", "127.0.0.1", "--port", str(VLLM_PORT),
     ]
 
@@ -516,6 +520,8 @@ def expectations_for(run_dir: Path, plan: Plan) -> list[tuple[str, Path | str, s
         ("CUDA graphs on (enforce_eager False)", vllm_log, "enforce_eager=False|--no-enforce-eager", 1),
         ("attention backend was recorded", facts, "^attention_backend_line=", 1),
         ("model implementation was recorded", facts, "^model_impl_line=", 1),
+        ("Llama served through the Transformers modeling backend", vllm_log,
+         "Using Transformers modeling backend", 1),
         ("KV capacity line recorded verbatim", facts, "^kv_capacity_line=.*Maximum concurrency for", 1),
         ("startup duration recorded", facts, "^startup_total_s=[0-9.]+$", 1),
         ("container-to-launch time recorded", facts, "^startup_container_to_launch_s=[0-9.]+$", 1),
@@ -545,6 +551,9 @@ def expectations_for(run_dir: Path, plan: Plan) -> list[tuple[str, Path | str, s
         if cell.path == "gateway":
             items.append((f"{cell.label}: every response routed to openai", report,
                           f"^routed_backend_openai={cell.requests}$", 1))
+        items.append((f"{cell.label}: vLLM generation-token delta recorded",
+                      run_dir / "cells" / cell.label / "vllm-delta.txt",
+                      "^generation_tokens_total=[0-9]", 1))
     return items
 
 
@@ -744,6 +753,60 @@ def run_calibration(out_dir: Path, num_prompts: int, max_concurrency: int,
     (out_dir / "stdout.txt").write_text(proc.stdout)
     (out_dir / "stderr.txt").write_text(proc.stderr)
     return proc
+
+
+# Per-cell deltas of vLLM's own counters, from the before/after scrapes. These are the
+# primary output-token count for both arms: the engine's view, independent of which path
+# the request took and of whether the client ever saw a usage chunk. The loader's usage
+# and chunk totals are cross-checks written beside them.
+_COUNTER = re.compile(r'^(vllm:[a-z_]+_total)(\{([^}]*)\})?\s+([0-9.eE+-]+)', re.M)
+DELTA_COUNTERS = ("vllm:generation_tokens_total", "vllm:prompt_tokens_total",
+                  "vllm:prefix_cache_hits_total", "vllm:prefix_cache_queries_total",
+                  "vllm:num_preemptions_total", "vllm:request_success_total")
+
+
+def counter_values(text: str) -> dict[str, float]:
+    """{name or name{finished_reason=...}: value} for the counters we difference."""
+    out: dict[str, float] = {}
+    for m in _COUNTER.finditer(text):
+        name, labels, value = m.group(1), m.group(3) or "", float(m.group(4))
+        if name not in DELTA_COUNTERS:
+            continue
+        key = name
+        fr = re.search(r'finished_reason="([^"]+)"', labels)
+        if fr:
+            key = f"{name}{{finished_reason={fr.group(1)}}}"
+        out[key] = out.get(key, 0.0) + value   # summed over engines/models
+    return out
+
+
+def counter_deltas(before: str, after: str) -> dict[str, float]:
+    b, a = counter_values(before), counter_values(after)
+    return {k: round(a.get(k, 0.0) - b.get(k, 0.0), 3) for k in sorted(set(a) | set(b))}
+
+
+def write_cell_delta(cell_dir: Path, raw_dir: Path, label: str, report: Path) -> None:
+    """cells/<label>/vllm-delta.txt: the engine's counters over the cell, plus the loader's
+    two token totals for the cross-check. Numbers only; the comparison is the reader's."""
+    try:
+        before = (raw_dir / f"vllm-{label}-before.prom").read_text(errors="replace")
+        after = (raw_dir / f"vllm-{label}-after.prom").read_text(errors="replace")
+    except FileNotFoundError:
+        (cell_dir / "vllm-delta.txt").write_text("missing_scrape=true\n")
+        return
+    d = counter_deltas(before, after)
+    lines = [f"{k.replace('vllm:', '').replace('{', '_').replace('}', '').replace('=', '_')}={v:g}"
+             for k, v in d.items()]
+    usage = chunks = None
+    if report.is_file():
+        for line in report.read_text().splitlines():
+            if line.startswith("output_tokens_total="):
+                usage = line.split("=", 1)[1]
+            if line.startswith("chunk_tokens_total="):
+                chunks = line.split("=", 1)[1]
+    lines.append(f"crosscheck_loader_output_tokens_total={usage if usage is not None else '-'}")
+    lines.append(f"crosscheck_loader_chunk_tokens_total={chunks if chunks is not None else '-'}")
+    (cell_dir / "vllm-delta.txt").write_text("\n".join(lines) + "\n")
 
 
 def mean_prompt_tokens(run_dir: Path) -> int | None:
@@ -946,6 +1009,8 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
             (cell_dir / "loader-stdout.txt").write_text(proc.stdout)
             (cell_dir / "loader-stderr.txt").write_text(proc.stderr)
             scraper.scrape_once(tag=f"{cell.label}-after", raw_dir=run_dir / "metrics" / "raw")
+            write_cell_delta(cell_dir, run_dir / "metrics" / "raw", cell.label,
+                             cell_dir / "report.txt")
             say(f"cell {cell.label} done (loader rc={proc.returncode})")
         facts.put("vllm_pid_changed", str(vllm_proc.pid != vllm_pid0).lower())
         facts.put("cells_skipped_for_deadline", skipped)

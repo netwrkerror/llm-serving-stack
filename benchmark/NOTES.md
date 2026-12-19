@@ -1001,3 +1001,55 @@ and the clean check (the runner writes it); the check runs at module import unde
 `modal.is_local()`, before the app starts; and `*.md` and `predictions/` are excluded
 from the image but kept in the check, because a person writes those and the run records
 their commit.
+
+**The openai-kind usage bug, fixed, with what it did and did not touch.** The fix is
+exactly the protocol: keep reading after the `finish_reason` chunk, take `usage` from the
+empty-`choices` chunk that follows, stop at `[DONE]`, and carry the backend's
+`finish_reason` into the final tuple so the client sees `length` when the answer was cut
+off. `_completion_tokens` already preferred usage; once usage arrives, the token metrics
+are the backend's count on every kind. Ollama's `done_reason` and Converse's `stopReason`
+are passed through the same way, because the hardcoded `"stop"` was the same bug on all
+three. Tests feed each parser the real chunk order, and the metrics test uses a usage
+count (300) deliberately unequal to the delta count (3), so the old fallback fails rather
+than coincides.
+
+Three questions asked of the smoke's own data: **(a)** did the early break make vLLM count
+the gateway's requests as aborted? **No** — `request_success_total{finished_reason="abort"}`
+stayed at 0 for the whole run; the gateway's five requests landed as `length`, like the
+direct cell's, because the break came after vLLM had finished. **(b)** did any published
+Part 1 or 2 number go through the openai kind's stream? The openai kind appears in
+RESULTS only as the *fallback* target in Stage 3 and the first-byte-budget runs, and
+every number reported there is a count or a latency — TTFT, e2e, how many fell back — not
+a token count. The one openai-kind token figure in the repo, "27 prompt tokens either
+way" in the README, came from the non-streaming path, which reads `usage` from the JSON
+body and was never affected. So no published number changes; the gateway's
+`request_completed.tokens` for fallen-back requests was a delta count, numerically equal
+to the token count for Ollama's `/v1`, which emits one delta per token. **(c)** do the
+other kinds share the bug? No: Ollama reports usage in the same `done: true` chunk it
+stops on, and the Bedrock parser already waits for the `metadata` event after
+`messageStop`. Only the finish-reason hardcoding was common to all three.
+
+**vLLM 0.35.0 serves Llama through the Transformers modeling backend — pinned and
+checked.** `--model-impl auto` is now explicit in the argv and "Using Transformers
+modeling backend" is a validity expectation, so the condition is asserted rather than
+noticed. There is no native alternative to pin: `registry.py:810` is the only entry for
+`LlamaForCausalLM`, and `_VLLM_MODELS` is a union that includes the Transformers table.
+vLLM still substitutes its fused QKV projection and its attention backend; the modeling
+*structure* comes from `transformers`. Every Part 3 number carries this.
+
+**The engine's counters are the primary output-token count.** Per cell, the before/after
+scrapes are differenced for `generation_tokens_total`, `prompt_tokens_total`,
+`request_success_total` by `finished_reason`, prefix-cache hits and queries, and
+preemptions, written to `cells/<label>/vllm-delta.txt` with the loader's usage and chunk
+totals beside them as cross-checks. In the smoke both cells moved `generation_tokens_total`
+by exactly 1280 = 5 × 256, matching usage on the direct arm and the chunk count on the
+gateway arm. The engine's view is independent of the path and of whether a usage chunk
+ever reached the client, which is why it is the one the baseline reports.
+
+**The first smoke run's VALID stands on expectations that did not cover calibration.**
+`run-part3-smoke-20261219-222257` carries a `VALID` marker, 35 of 35, and a
+`calibration_rc=1` fact. Both are true: the only calibration expectation declared at the
+time was "not skipped for the deadline". The run directory is not rewritten — it records
+what the run believed about itself, which is the point of writing expectations down
+first — and the plan now declares `calibration_rc=0`, so a second smoke cannot validate
+the same way.

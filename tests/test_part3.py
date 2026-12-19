@@ -536,3 +536,62 @@ def test_loader_falls_back_to_chunk_counts_when_usage_is_absent(tmp_path):
     assert "usage_present=0" in report
     assert "output_tokens_total=6" in report
     assert "hit_max_tokens=2" in report, "3 chunks against max_tokens=3 counts as hitting it"
+
+
+# --- per-cell vLLM counter deltas ---------------------------------------------------------
+
+SCRAPE_BEFORE = """# TYPE vllm:generation_tokens counter
+vllm:generation_tokens_total{engine="0",model_name="m"} 1026.0
+vllm:request_success_total{engine="0",finished_reason="length",model_name="m"} 6.0
+vllm:request_success_total{engine="0",finished_reason="stop",model_name="m"} 0.0
+vllm:prefix_cache_hits_total{engine="0"} 10.0
+vllm:prefix_cache_queries_total{engine="0"} 100.0
+vllm:num_preemptions_total{engine="0"} 0.0
+vllm:generation_tokens_created{engine="0"} 1.7e9
+"""
+SCRAPE_AFTER = (SCRAPE_BEFORE.replace("1026.0", "2306.0")
+                .replace('"length",model_name="m"} 6.0', '"length",model_name="m"} 11.0')
+                .replace('queries_total{engine="0"} 100.0', 'queries_total{engine="0"} 1000.0'))
+
+
+def test_counter_deltas_difference_only_the_listed_counters_and_split_finished_reason():
+    d = sl.counter_deltas(SCRAPE_BEFORE, SCRAPE_AFTER)
+    assert d["vllm:generation_tokens_total"] == 1280.0
+    assert d["vllm:request_success_total{finished_reason=length}"] == 5.0
+    assert d["vllm:request_success_total{finished_reason=stop}"] == 0.0
+    assert d["vllm:prefix_cache_queries_total"] == 900.0
+    assert not any("_created" in k for k in d), "_created gauges are not counters we track"
+
+
+def test_counter_deltas_on_the_real_smoke_scrapes():
+    """The engine's own count for the smoke's two cells: 5 x 256 each, exactly."""
+    raw = ROOT / "benchmark" / "out" / "run-part3-smoke-20261219-222257" / "metrics" / "raw"
+    if not raw.is_dir():
+        pytest.skip("smoke run directory not present")
+    for cell in ("rep1-direct-c1", "rep1-gateway-c1"):
+        d = sl.counter_deltas((raw / f"vllm-{cell}-before.prom").read_text(),
+                              (raw / f"vllm-{cell}-after.prom").read_text())
+        assert d["vllm:generation_tokens_total"] == 1280.0, (cell, d)
+        assert d["vllm:request_success_total{finished_reason=length}"] == 5.0
+        assert d.get("vllm:request_success_total{finished_reason=abort}", 0.0) == 0.0
+
+
+def test_write_cell_delta_includes_the_loader_crosscheck(tmp_path):
+    raw = tmp_path / "raw"; raw.mkdir()
+    (raw / "vllm-c-before.prom").write_text(SCRAPE_BEFORE)
+    (raw / "vllm-c-after.prom").write_text(SCRAPE_AFTER)
+    cell = tmp_path / "cell"; cell.mkdir()
+    (cell / "report.txt").write_text("output_tokens_total=1280\nchunk_tokens_total=1278\n")
+    sl.write_cell_delta(cell, raw, "c", cell / "report.txt")
+    body = (cell / "vllm-delta.txt").read_text()
+    assert "generation_tokens_total=1280" in body
+    assert "request_success_total_finished_reason_length=5" in body
+    assert "crosscheck_loader_output_tokens_total=1280" in body
+    assert "crosscheck_loader_chunk_tokens_total=1278" in body
+
+
+def test_model_impl_auto_is_explicit_and_checked(tmp_path):
+    assert "--model-impl auto" in " ".join(sl.vllm_argv())
+    descs = [d for d, *_ in sl.expectations_for(tmp_path, sl.PLANS["smoke"])]
+    assert "Llama served through the Transformers modeling backend" in descs
+    assert any("vLLM generation-token delta recorded" in d for d in descs)
