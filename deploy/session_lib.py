@@ -506,6 +506,8 @@ def expectations_for(run_dir: Path, plan: Plan) -> list[tuple[str, Path | str, s
         ("CUDA graphs on (enforce_eager False)", vllm_log, "enforce_eager=False|--no-enforce-eager", 1),
         ("attention backend was recorded", facts, "^attention_backend_line=", 1),
         ("KV capacity line recorded verbatim", facts, "^kv_capacity_line=.*Maximum concurrency for", 1),
+        ("startup duration recorded", facts, "^startup_total_s=[0-9.]+$", 1),
+        ("compile cache verdict recorded", facts, "^startup_compile_cache=(hit|miss|mixed|unknown)$", 1),
         ("chat-template probe recorded", facts, "^template_probe_prompt_tokens_direct=[0-9]+$", 1),
         ("KV capacity was logged", vllm_log, "KV cache size: ", 1),
         (f"gateway came up with {GATEWAY_SLOTS} slots", health, f'"queue_slots":{GATEWAY_SLOTS}', 1),
@@ -589,6 +591,60 @@ def template_probe(port: int, model: str = SERVED_NAME) -> int | None:
         return int(data["usage"]["prompt_tokens"])
     except Exception:
         return None
+
+
+# Startup phases, from vLLM 0.35.0's own log lines. Format strings copied from the wheel:
+#   model_loader/*.py      "Loading weights took %.2f seconds"
+#                          "Model loading took %s GiB memory and %.6f seconds"
+#   compilation/backends.py "Dynamo bytecode transform time: %.2f s"
+#                          "Compiling a graph for compile range %s takes %.2f s"   (cache miss)
+#                          "Directly load the compiled graph(s) for compile range %s from the
+#                           cache, took %.3f s"                                    (cache hit)
+#   worker/gpu_model_runner.py "Graph capturing finished in %.0f secs, took %.2f GiB"
+#   engine/core.py         "init engine (profile, create kv cache, warmup model) took %.2f s"
+#   worker/gpu_worker.py   "Available KV cache memory: %s GiB"
+# Total launch -> /health 200 comes from this session's own clock, not the log.
+_PHASES = {
+    "weights_load_s":        re.compile(r"Loading weights took ([\d.]+) seconds"),
+    "model_load_s":          re.compile(r"Model loading took ([\d.]+) GiB memory and ([\d.]+) seconds"),
+    "dynamo_transform_s":    re.compile(r"Dynamo bytecode transform time: ([\d.]+) s"),
+    "compile_s":             re.compile(r"Compiling a graph for compile range .*? takes ([\d.]+) s"),
+    "compile_cache_load_s":  re.compile(r"from the cache, took ([\d.]+) s"),
+    "graph_capture_s":       re.compile(r"Graph capturing finished in ([\d.]+) secs, took ([\d.]+) GiB"),
+    "engine_init_s":         re.compile(r"init engine \(profile, create kv cache, warmup model\) took ([\d.]+) s"),
+    "kv_available_gib":      re.compile(r"Available KV cache memory: ([\d.]+) GiB"),
+}
+
+
+def startup_phases(log_text: str) -> dict:
+    """Whatever phase timings the log allows, summed where a phase logs per range.
+
+    Nothing here is asserted; a phase the log did not mention is simply absent. The
+    compile cache verdict is "hit" if graphs were loaded from the cache and none were
+    compiled, "miss" if any were compiled, "mixed" if both, "unknown" if neither logged.
+    Every matched line is kept verbatim so the numbers can be checked against the log.
+    """
+    out: dict = {"lines": []}
+    for line in log_text.splitlines():
+        for key, rx in _PHASES.items():
+            m = rx.search(line)
+            if not m:
+                continue
+            out["lines"].append(line.strip())
+            if key == "model_load_s":
+                out["model_load_gib"] = float(m.group(1))
+                out[key] = float(m.group(2))
+            elif key == "graph_capture_s":
+                out[key] = float(m.group(1))
+                out["graph_capture_gib"] = float(m.group(2))
+            elif key in ("compile_s", "compile_cache_load_s"):
+                out[key] = round(out.get(key, 0.0) + float(m.group(1)), 3)
+            else:
+                out[key] = float(m.group(1))
+    compiled, cached = "compile_s" in out, "compile_cache_load_s" in out
+    out["compile_cache"] = ("mixed" if compiled and cached else "miss" if compiled
+                            else "hit" if cached else "unknown")
+    return out
 
 
 def snapshot_shas() -> list[str]:
@@ -745,6 +801,23 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
         facts.put("vllm_ready_after_s", f"{waited:.1f}")
         say(f"vllm ready after {waited:.0f}s")
         log_text = (run_dir / "vllm.log").read_text(errors="replace")
+        # Startup, launch -> /health 200, split as far as the log allows. Recorded on
+        # every session so a warm start (compile cache hit, weights in page cache) can be
+        # compared with this cold one.
+        facts.put("startup_total_s", f"{waited:.1f}")
+        phases = startup_phases(log_text)
+        for k, v in phases.items():
+            if k != "lines":
+                facts.put(f"startup_{k}", v)
+        for line in phases["lines"]:
+            facts.put("startup_line", line)
+        known = sum(phases.get(k, 0.0) for k in ("model_load_s", "engine_init_s"))
+        if known:
+            # model load and engine init are sequential; the remainder is process start,
+            # tokenizer/config load and API-server bring-up.
+            facts.put("startup_unaccounted_s", f"{waited - known:.1f}")
+        say(f"startup phases: " + ", ".join(f"{k}={v}" for k, v in phases.items()
+                                            if k not in ("lines",)))
         kv = parse_kv_capacity(log_text)
         if kv:
             for k, v in kv.items():

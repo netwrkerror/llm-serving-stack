@@ -33,9 +33,18 @@ PATTERN='AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|aws_secret_access_key|aws_session_tok
 # Fail closed. grep exits 0 on a match, 1 on no match, 2 on an error (bad pattern,
 # unreadable file). An error must refuse, not report clean: the first version of this
 # script printed "scan clean" after macOS grep rejected one of its own patterns.
+# Every line skipped because it carries the marker is printed, so an allow can never be
+# silent: a secret hidden behind `# scan:allow` would still show up in the commit output.
 scan_input() {
-    grep -v -- "$ALLOW" | grep -nE -- "$PATTERN"
-    local rc=${PIPESTATUS[1]}
+    local input skipped rc
+    input="$(cat)"
+    skipped="$(printf '%s\n' "$input" | grep -- "$ALLOW" || true)"
+    if [[ -n "$skipped" ]]; then
+        echo "scan: skipping $(printf '%s\n' "$skipped" | wc -l | tr -d ' ') line(s) marked $ALLOW:" >&2
+        printf '%s\n' "$skipped" | sed 's/^/  skipped: /' | cut -c1-160 >&2
+    fi
+    printf '%s\n' "$input" | grep -v -- "$ALLOW" | grep -nE -- "$PATTERN"
+    rc=${PIPESTATUS[2]}
     if [[ $rc -eq 2 ]]; then
         echo "REFUSING: the scan itself failed (grep exit 2); not treating that as clean" >&2
         exit 2

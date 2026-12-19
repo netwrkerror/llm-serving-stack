@@ -324,9 +324,13 @@ def test_scan_fails_closed_when_it_cannot_run(tmp_path):
     assert "scan clean" not in proc.stdout
 
 
-def test_scan_skips_lines_that_carry_the_allow_marker(tmp_path):
+def test_scan_skips_lines_that_carry_the_allow_marker_and_says_so(tmp_path):
     proc = _scan(tmp_path, "HF_TOKEN=hf_" + "Q" * 30 + "  # scan:allow\n")   # scan:allow
     assert proc.returncode == 0, proc.stdout + proc.stderr
+    # An allow is never silent: the skipped line is echoed so a reader of the commit
+    # output sees exactly what was waved through.
+    assert "skipping 1 line(s) marked scan:allow" in proc.stderr
+    assert "skipped: HF_TOKEN=hf_" in proc.stderr
 
 
 def test_scanner_can_stage_itself(tmp_path):
@@ -340,3 +344,48 @@ def test_scanner_can_stage_itself(tmp_path):
         subprocess.run(["git", "-C", str(tmp_path), "add", src.name], check=True, env=env)
     proc = subprocess.run(["bash", str(SCAN)], cwd=tmp_path, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+# --- startup phases ---------------------------------------------------------------------
+
+COLD_LOG = """INFO 12-20 Starting to load model meta-llama/Llama-3.1-8B-Instruct...
+INFO 12-20 Loading weights took 41.37 seconds
+INFO 12-20 Model loading took 14.99 GiB memory and 43.102341 seconds
+INFO 12-20 Using cache directory: /cache/vllm/torch_compile_cache/abc for vLLM's torch.compile
+INFO 12-20 Dynamo bytecode transform time: 9.81 s
+INFO 12-20 Cache the graph of compile range (1, 2048) for later use
+INFO 12-20 Compiling a graph for compile range (1, 2048) takes 31.20 s
+INFO 12-20 Capturing CUDA graphs
+INFO 12-20 Graph capturing finished in 22 secs, took 0.61 GiB
+INFO 12-20 Available KV cache memory: 25.31 GiB
+INFO 12-20 init engine (profile, create kv cache, warmup model) took 78.44 s
+"""
+WARM_LOG = COLD_LOG.replace(
+    "INFO 12-20 Cache the graph of compile range (1, 2048) for later use\n"
+    "INFO 12-20 Compiling a graph for compile range (1, 2048) takes 31.20 s\n",
+    "INFO 12-20 Directly load the compiled graph(s) for compile range (1, 2048) from the cache, took 2.113 s\n")
+
+
+def test_startup_phases_cold_start_is_a_cache_miss():
+    ph = sl.startup_phases(COLD_LOG)
+    assert ph["weights_load_s"] == 41.37
+    assert ph["model_load_s"] == 43.102341 and ph["model_load_gib"] == 14.99
+    assert ph["dynamo_transform_s"] == 9.81
+    assert ph["compile_s"] == 31.2
+    assert ph["graph_capture_s"] == 22.0 and ph["graph_capture_gib"] == 0.61
+    assert ph["engine_init_s"] == 78.44
+    assert ph["kv_available_gib"] == 25.31
+    assert ph["compile_cache"] == "miss"
+    assert len(ph["lines"]) == 7, "every matched timing line is kept verbatim"
+
+
+def test_startup_phases_warm_start_is_a_cache_hit():
+    ph = sl.startup_phases(WARM_LOG)
+    assert "compile_s" not in ph
+    assert ph["compile_cache_load_s"] == 2.113
+    assert ph["compile_cache"] == "hit"
+
+
+def test_startup_phases_absent_log_is_unknown_not_zero():
+    ph = sl.startup_phases("nothing relevant here\n")
+    assert ph == {"lines": [], "compile_cache": "unknown"}
