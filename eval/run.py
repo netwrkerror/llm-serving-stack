@@ -86,9 +86,39 @@ def grade(check: dict, completion: str) -> bool | None:
             return json.loads(candidate) == check["expect"]
         except Exception:
             return False
+    if kind == "python":
+        return python_check(check, text)
     if kind == "rubric":
         return None
     raise SystemExit(f"unknown check type {kind!r}")
+
+
+def python_check(check: dict, text: str) -> bool:
+    """The code must match the signature pattern AND actually execute.
+
+    Added for v2 because of code-02: the model emitted `from typing import Add` above a
+    correct signature, and a regex that looks for the signature cannot see that the line
+    above it raises ImportError. Executing the block can. The pattern is kept so a
+    runnable but wrong signature still fails.
+
+    A def with no body is a SyntaxError, and "no body" is what the prompt asks for, so a
+    trailing `pass` is appended when the last line opens a block. That is the only
+    repair made; anything else the model emits has to run as written.
+    """
+    if re.search(check["pattern"], text) is None:
+        return False
+    fence = re.search(r"```(?:python)?\s*(.+?)```", text, re.S)
+    code = (fence.group(1) if fence else text).strip()
+    lines = code.splitlines()
+    if lines and lines[-1].rstrip().endswith(":"):
+        indent = re.match(r"\s*", lines[-1]).group(0)
+        lines.append(indent + "    pass")
+    code = "\n".join(lines)
+    try:
+        exec(compile(code, "<completion>", "exec"), {"__name__": "__eval__"})
+    except Exception:
+        return False
+    return True
 
 
 async def ask(client: httpx.AsyncClient, gateway: str, tier: str, row: dict,
@@ -251,12 +281,16 @@ async def main() -> int:
     tiers = [t.strip() for t in args.tiers.split(",") if t.strip()]
 
     # The eval set's commit is part of the conditions: a pass rate against an edited
-    # set is not comparable with one against the committed set.
+    # set is not comparable with one against the committed set. The hash covers this
+    # file as well as the prompts, since v2 changed how a check is *evaluated* (the
+    # `python` type) and not only what the checks say -- a change to grade() with an
+    # unchanged prompts.jsonl would otherwise report the same hash for a different test.
+    hashed = [str(path), str(Path(__file__).resolve())]
     try:
         prompts_hash = subprocess.run(
-            ["git", "log", "-1", "--format=%h", "--", str(path)],
+            ["git", "log", "-1", "--format=%h", "--", *hashed],
             capture_output=True, text=True, timeout=30, cwd=ROOT).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", str(path)],
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", *hashed],
                                capture_output=True, text=True, timeout=30,
                                cwd=ROOT).stdout.strip()
         if dirty:
