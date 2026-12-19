@@ -15,3 +15,4 @@ exceeds the remaining balance.
 | date | session | purpose | estimate | ceiling | actual | remaining after |
 |------|---------|---------|----------|---------|--------|-----------------|
 | 2026-12-19 | image-build | vLLM image built by the first `modal run` dry run (CPU build time; not planned) | $0.00 | $0.00 |  | $40.00 |
+| 2026-12-19 | download | weights to Volume (CPU) | $0.04 | $0.08 |  | $39.92 |

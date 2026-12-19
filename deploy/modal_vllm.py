@@ -64,6 +64,7 @@ DOWNLOAD_TIMEOUT_S = 1800
 
 RATES = Rates()
 LEDGER = REPO_ROOT / "benchmark" / "part3-budget.md"
+LEDGER_REL = "benchmark/part3-budget.md"
 PART3_CAP_USD = 40.0
 
 # ----------------------------------------------------------------------------------------
@@ -105,8 +106,12 @@ image = (
         "python -m venv /opt/gateway",
         "/opt/gateway/bin/pip install --no-cache-dir -r /repo/gateway/requirements.txt",
     )
+    # The ledger is written by the local entrypoint after every session and read by
+    # nothing in the container; shipping it would rebuild this layer on every run and
+    # make the runner dirty the tree it requires to be clean. The first smoke attempt
+    # refused on exactly that.
     .add_local_dir(REPO_ROOT / "benchmark", "/repo/benchmark", copy=True,
-                   ignore=["out", "__pycache__", "*.pyc"])
+                   ignore=["out", "__pycache__", "*.pyc", "part3-budget.md"])
     .add_local_dir(REPO_ROOT / "deploy", "/repo/deploy", copy=True, ignore=["__pycache__"])
 )
 
@@ -249,7 +254,12 @@ def _print_budget(plan: str) -> tuple[float, float, float]:
 
 
 def _require_clean_commit() -> str:
-    dirty = _git("status", "--porcelain")
+    """Everything that ships into the container must be committed.
+
+    The ledger is the one exception: the runner itself appends to it after each session
+    and it is excluded from the image, so a pending ledger row is not uncommitted code.
+    """
+    dirty = _git("status", "--porcelain", "--", ".", f":(exclude){LEDGER_REL}")
     if dirty:
         raise SystemExit("REFUSING: working tree is not clean; commit first.\n" + dirty)
     commit = _git("rev-parse", "--short=12", "HEAD")

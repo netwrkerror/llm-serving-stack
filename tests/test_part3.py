@@ -389,3 +389,29 @@ def test_startup_phases_warm_start_is_a_cache_hit():
 def test_startup_phases_absent_log_is_unknown_not_zero():
     ph = sl.startup_phases("nothing relevant here\n")
     assert ph == {"lines": [], "compile_cache": "unknown"}
+
+
+def test_ledger_is_excluded_from_the_image_and_the_clean_check():
+    """The runner writes the ledger; it must not ship or dirty the tree the next session
+    needs. The first smoke attempt refused on its own download's ledger row."""
+    src = (ROOT / "deploy" / "modal_vllm.py").read_text()
+    assert '"part3-budget.md"]' in src, "ledger not in the benchmark/ ignore list"
+    assert ':(exclude){LEDGER_REL}' in src, "clean check does not exclude the ledger"
+
+
+def test_clean_check_ignores_only_the_ledger(tmp_path):
+    """Run the same git invocation the entrypoint uses, in a scratch repo."""
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@x"}
+    g = lambda *a: subprocess.run(["git", "-C", str(tmp_path), *a], check=True, env=env,
+                                  capture_output=True, text=True).stdout
+    g("init", "-q")
+    (tmp_path / "benchmark").mkdir()
+    (tmp_path / "benchmark" / "part3-budget.md").write_text("| a |\n")
+    (tmp_path / "code.py").write_text("x = 1\n")
+    g("add", "-A"); g("commit", "-q", "-m", "base")
+    (tmp_path / "benchmark" / "part3-budget.md").write_text("| a |\n| b |\n")
+    excl = ":(exclude)benchmark/part3-budget.md"
+    assert g("status", "--porcelain", "--", ".", excl) == "", "a ledger edit must not count"
+    (tmp_path / "code.py").write_text("x = 2\n")
+    assert "code.py" in g("status", "--porcelain", "--", ".", excl), "code edits must"
