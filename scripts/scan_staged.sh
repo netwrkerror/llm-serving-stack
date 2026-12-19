@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#
+# Refuse to commit anything that looks like a credential.
+#
+#   scripts/scan_staged.sh            # scans `git diff --cached`
+#   scripts/scan_staged.sh FILE...    # scans the named files instead (for tests)
+#
+# Scans the *staged* diff, not `git diff HEAD`: the latter skips untracked files, which
+# in this project once meant every new script in a PR went unscanned while the scan
+# reported clean.
+#
+# Patterns:
+#   AWS access keys (AKIA/ASIA + 16 chars), the AWS secret-key and session-token
+#   variable names, PEM private key headers
+#   generic  secret|password|api_key|access_key|bearer = <12+ chars>
+#   JWTs (eyJ...)
+#   Hugging Face tokens: hf_ + 20 or more alphanumerics
+#   Modal API tokens: ak- (id) and as- (secret) + 16 or more alphanumerics -- the prefixes
+#   are from the modal client itself (modal/config.py, cli/workspace.py: "API tokens
+#   (which use `ak-` and `as-` prefixes)")
+#
+# A line that deliberately contains one of these shapes -- this script's own pattern, a
+# test fixture -- carries the marker `scan:allow` and is skipped. Per line, never per
+# file: a path exclusion would let a real secret hide in a test file.
+#
+# Exit 1 on any match and print the offending lines. Exit 0 when clean.
+
+set -uo pipefail
+
+ALLOW='scan:allow'
+PATTERN='AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|aws_secret_access_key|aws_session_token|-----BEGIN [A-Z ]*PRIVATE KEY|(secret|password|passwd|api_?key|access_?key|bearer)["'"'"' ]*[:=]["'"'"' ]*[A-Za-z0-9/+=_-]{12,}|eyJ[A-Za-z0-9_-]{10,}\.|\bhf_[A-Za-z0-9]{20,}\b|\bak-[A-Za-z0-9]{16,}\b|\bas-[A-Za-z0-9]{16,}\b'  # scan:allow
+
+# Fail closed. grep exits 0 on a match, 1 on no match, 2 on an error (bad pattern,
+# unreadable file). An error must refuse, not report clean: the first version of this
+# script printed "scan clean" after macOS grep rejected one of its own patterns.
+scan_input() {
+    grep -v -- "$ALLOW" | grep -nE -- "$PATTERN"
+    local rc=${PIPESTATUS[1]}
+    if [[ $rc -eq 2 ]]; then
+        echo "REFUSING: the scan itself failed (grep exit 2); not treating that as clean" >&2
+        exit 2
+    fi
+    return 0
+}
+
+if [[ $# -gt 0 ]]; then
+    for f in "$@"; do
+        [[ -r "$f" ]] || { echo "REFUSING: cannot read $f" >&2; exit 2; }
+    done
+    hits="$(cat -- "$@" | scan_input)"
+else
+    # Added lines only, so a *removal* of a leaked secret does not block its own fix.
+    # `grep '^+'` is a basic-regex literal plus; `-E '^\+'` is rejected by BSD grep.
+    hits="$(git diff --cached -U0 | grep '^+' | grep -v '^+++' | scan_input)"
+fi
+
+if [[ -n "$hits" ]]; then
+    echo "REFUSING: possible credential in staged changes:" >&2
+    echo "$hits" >&2
+    exit 1
+fi
+echo "scan clean"
