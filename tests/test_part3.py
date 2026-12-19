@@ -1,0 +1,342 @@
+"""Part 3 harness, tested without Modal, a GPU, or vLLM.
+
+What these pin down: the OpenMetrics conversion promtool will be fed; the ceiling math
+the budget refusal depends on; the ledger's remaining-balance rule; the baseline plan's
+alternating order; the load generator's payload (temperature 0, distinct nonces); the
+validity expectation list; and the credential scan, with a negative control.
+"""
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "deploy"))
+
+import session_lib as sl  # noqa: E402
+
+
+# --- OpenMetrics conversion ------------------------------------------------------------
+
+TEXT = """# HELP llm_requests_total Request count
+# TYPE llm_requests_total counter
+llm_requests_total{model="m",status="ok"} 3.0
+# HELP vllm:kv_cache_usage_perc KV-cache usage. 1 means 100 percent usage.
+# TYPE vllm:kv_cache_usage_perc gauge
+vllm:kv_cache_usage_perc{engine="0"} 0.25
+# HELP some_thing Untyped thing
+# TYPE some_thing untyped
+some_thing 1
+# TYPE h histogram
+h_bucket{le="0.1"} 1
+h_bucket{le="+Inf"} 2
+h_sum 0.3
+h_count 2
+"""
+
+
+def test_counter_family_loses_total_in_type_but_keeps_it_on_the_sample():
+    out = sl.text_to_openmetrics(TEXT, ts=1700000000.5)
+    assert "# TYPE llm_requests counter" in out
+    assert 'llm_requests_total{model="m",status="ok"} 3.0 1700000000.500' in out
+
+
+def test_untyped_becomes_unknown_and_every_sample_gets_the_timestamp():
+    out = sl.text_to_openmetrics(TEXT, ts=1.0)
+    assert "# TYPE some_thing unknown" in out
+    samples = [l for l in out.splitlines() if l and not l.startswith("#")]
+    assert samples, "no samples"
+    assert all(l.endswith(" 1.000") for l in samples), samples
+
+
+def test_histogram_and_gauge_pass_through_unchanged():
+    out = sl.text_to_openmetrics(TEXT, ts=2.0)
+    assert "# TYPE vllm:kv_cache_usage_perc gauge" in out
+    assert "# TYPE h histogram" in out
+    assert 'h_bucket{le="+Inf"} 2 2.000' in out
+
+
+def test_stream_ends_with_eof_and_can_suppress_repeated_metadata(tmp_path):
+    s = sl.OpenMetricsStream(tmp_path / "x.openmetrics", metadata_every=False)
+    s.append(TEXT, 1.0)
+    s.append(TEXT, 2.0)
+    s.finish()
+    body = (tmp_path / "x.openmetrics").read_text()
+    assert body.endswith("# EOF\n")
+    assert body.count("# TYPE llm_requests counter") == 1, "metadata should appear once"
+    assert body.count("llm_requests_total") == 2, "but both samples are kept"
+
+
+def test_gauge_parser_reads_the_three_gauges_and_ignores_the_rest():
+    g = sl.parse_gauges(TEXT + 'vllm:num_requests_running{engine="0"} 4.0\n'
+                        'vllm:num_requests_waiting{engine="0"} 0.0\n')
+    assert g == {"vllm:kv_cache_usage_perc": 0.25, "vllm:num_requests_running": 4.0,
+                 "vllm:num_requests_waiting": 0.0}
+
+
+# --- ceiling math -----------------------------------------------------------------------
+
+def test_ceiling_is_timeout_times_reserved_rates():
+    r = sl.Rates()
+    # 600 s * (0.000553 + 8*0.0000131 + 32*0.00000222)
+    expected = round(600 * (0.000553 + 8 * 0.0000131 + 32 * 0.00000222), 2)
+    assert sl.ceiling_usd(600, 8, 32768, r) == expected == 0.44
+
+
+def test_download_ceiling_has_no_gpu_term():
+    r = sl.Rates()
+    assert sl.ceiling_usd(1800, 2, 8192, r, gpu=False) == round(
+        1800 * (2 * 0.0000131 + 8 * 0.00000222), 2) == 0.08
+
+
+def test_plan_timeouts_match_the_prompt():
+    assert sl.PLANS["smoke"].timeout_s == 600
+    assert sl.PLANS["baseline"].timeout_s == 2700
+    assert sl.ceiling_usd(2700, 8, 32768, sl.Rates()) == 1.97
+
+
+# --- ledger -----------------------------------------------------------------------------
+
+# The entrypoint module imports `modal`, which the repo venv does not have. The ledger
+# functions are pure; re-import them via a tiny shim that stubs modal.
+@pytest.fixture(autouse=True, scope="module")
+def _modal_stub():
+    import types
+    if "modal" not in sys.modules:
+        stub = types.ModuleType("modal")
+
+        class _Any:
+            def __init__(self, *a, **k): pass
+            def __call__(self, *a, **k): return self
+            def __getattr__(self, _): return _Any()
+        stub.App = _Any
+        stub.Volume = _Any()
+        stub.Secret = _Any()
+        stub.Image = _Any()
+        stub.Function = object
+        sys.modules["modal"] = stub
+    yield
+
+
+def _import_entry():
+    import importlib
+    if "modal_vllm" in sys.modules:
+        del sys.modules["modal_vllm"]
+    return importlib.import_module("modal_vllm")
+
+
+def test_ledger_rows_parse_and_refusal_math_holds(tmp_path):
+    m = _import_entry()
+    ledger = tmp_path / "ledger.md"
+    ledger.write_text(
+        "| date | session | purpose | estimate | ceiling | actual | remaining after |\n"
+        "|---|---|---|---|---|---|---|\n"
+        "| 2026-12-20 | download | weights | $0.04 | $0.08 | $0.05 | $39.95 |\n"
+        "| 2026-12-20 | smoke | run-x | $0.31 | $0.44 |  | $39.51 |\n")
+    # 40 - 0.05 (actual) - 0.44 (ceiling, unreconciled)
+    assert m.ledger_remaining(ledger, cap=40.0) == 39.51
+    m.ledger_append(ledger, "2026-12-21", "baseline", "run-y", 1.18, 1.97, 37.54)
+    assert m.ledger_remaining(ledger, cap=40.0) == round(40 - 0.05 - 0.44 - 1.97, 2)
+
+
+def test_empty_ledger_means_the_full_cap(tmp_path):
+    m = _import_entry()
+    assert m.ledger_remaining(tmp_path / "missing.md", cap=40.0) == 40.0
+
+
+# --- plan -------------------------------------------------------------------------------
+
+def test_baseline_alternates_paths_within_each_concurrency():
+    cells = sl.PLANS["baseline"].cells
+    by_c = {}
+    for c in cells:
+        by_c.setdefault(c.concurrency, []).append(c.path)
+    assert set(by_c) == {1, 8, 32}
+    for c, paths in by_c.items():
+        assert paths == ["direct", "gateway", "gateway", "direct"], (c, paths)
+
+
+def test_baseline_request_counts_and_labels():
+    sizes = {c.concurrency: c.requests for c in sl.PLANS["baseline"].cells}
+    assert sizes == {1: 20, 8: 64, 32: 128}
+    labels = [c.label for c in sl.PLANS["baseline"].cells]
+    assert len(labels) == len(set(labels)) == 12
+
+
+def test_vllm_argv_states_every_pinned_flag():
+    argv = " ".join(sl.vllm_argv())
+    for frag in ("--revision 0e9e39f249a16976918f6564b8830bc894c89659",
+                 "--served-model-name llama-3.1-8b-instruct", "--dtype bfloat16",
+                 "--max-model-len 32768", "--gpu-memory-utilization 1.0",
+                 "--max-num-seqs 256", "--max-num-batched-tokens 2048",
+                 "--enable-prefix-caching", "--enable-chunked-prefill",
+                 "--async-scheduling --async-scheduling-depth 2", "--no-enforce-eager",
+                 "--host 127.0.0.1 --port 8000"):
+        assert frag in argv, frag
+
+
+def test_expectations_cover_every_cell_and_the_pins(tmp_path):
+    items = sl.expectations_for(tmp_path, sl.PLANS["smoke"])
+    descs = [d for d, *_ in items]
+    assert "GPU is an L40S" in descs
+    assert "gateway venv has the pinned starlette" in descs
+    assert "CUDA major version is 13" in descs
+    assert any("rep1-direct-c1: all requests succeeded" == d for d in descs)
+    assert any("rep1-gateway-c1: every response routed to openai" == d for d in descs)
+    # direct cells must NOT demand a routed_backend header
+    assert not any("rep1-direct-c1: every response routed" in d for d in descs)
+
+
+def test_expected_txt_is_in_validity_sh_format(tmp_path):
+    sl.declare_expectations(tmp_path, [("a thing", tmp_path / "f.txt", "^x=1$", 1)])
+    line = (tmp_path / "expected.txt").read_text().rstrip("\n")
+    assert line.split("\t") == ["a thing", str(tmp_path / "f.txt"), "^x=1$", "1"]
+
+
+def test_kv_capacity_line_parses():
+    log = ("INFO ... GPU KV cache size: 1,234,567 tokens, Maximum concurrency for 32,768 "
+           "tokens per request: 37.68x")
+    assert sl.parse_kv_capacity(log) == {"kv_cache_tokens": 1234567, "max_model_len": 32768,
+                                         "max_concurrency_x": 37.68}
+
+
+# --- load generator payload -------------------------------------------------------------
+
+def test_loader_sends_temperature_zero_and_distinct_nonces(tmp_path):
+    """Run part3_load.py against a tiny fake SSE server and inspect what it sent."""
+    import http.server
+    import threading
+
+    received = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            received.append(json.loads(self.rfile.read(n)))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("X-Routed-Backend", "openai")
+            self.end_headers()
+            for tok in ("a", "b"):
+                self.wfile.write(f'data: {json.dumps({"choices":[{"delta":{"content":tok}}]})}\n\n'.encode())
+            self.wfile.write(f'data: {json.dumps({"choices":[{"delta":{},"finish_reason":"length"}],"usage":{"prompt_tokens":40,"completion_tokens":256}})}\n\n'.encode())
+            self.wfile.write(b"data: [DONE]\n\n")
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        proc = subprocess.run([sys.executable, str(ROOT / "benchmark" / "part3_load.py"),
+                               "--base-url", f"http://127.0.0.1:{srv.server_port}",
+                               "--path-label", "gateway", "--model", "m", "-n", "4", "-c", "2",
+                               "--max-tokens", "256", "--label", "t", "--out", str(tmp_path)],
+                              capture_output=True, text=True, timeout=60)
+    finally:
+        srv.shutdown()
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert len(received) == 4
+    assert all(p["temperature"] == 0 for p in received)
+    assert all(p["stream"] is True and p["stream_options"] == {"include_usage": True} for p in received)
+    nonces = [re.match(r"\[([0-9a-f]{12})\] ", p["messages"][0]["content"]).group(1) for p in received]
+    assert len(set(nonces)) == 4, "every prompt must carry a distinct nonce"
+    report = (tmp_path / "report.txt").read_text()
+    assert "succeeded=4" in report and "status_5xx=0" in report
+    assert "routed_backend_openai=4" in report
+    assert "hit_max_tokens=4" in report
+    assert "prompt_tokens_mean=40.0" in report
+
+
+# --- credential scan --------------------------------------------------------------------
+
+SCAN = ROOT / "scripts" / "scan_staged.sh"
+
+
+def _scan(tmp_path, text):
+    f = tmp_path / "f.txt"
+    f.write_text(text)
+    return subprocess.run(["bash", str(SCAN), str(f)], capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("leak", [
+    "HF_TOKEN=hf_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4",                 # scan:allow
+    "token_id = ak-0123456789abcdefghijkl",                          # scan:allow
+    "token_secret = as-0123456789abcdefghijkl",                      # scan:allow
+    "aws_access_key_id = AKIA" + "ABCDEFGHIJKLMNOP",                  # scan:allow
+    "-----BEGIN RSA PRIVATE KEY-----",                               # scan:allow
+])
+def test_scan_catches_each_credential_shape(tmp_path, leak):
+    proc = _scan(tmp_path, f"x = 1\n{leak}\ny = 2\n")
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert "REFUSING" in proc.stderr
+
+
+@pytest.mark.parametrize("benign", [
+    "tokens as-is, not a secret",
+    "ak-47 is not a token",
+    "hf_hub_cache = /cache/hf/hub",
+    'the word "token" appears 400 times in RESULTS',
+    "AKIA is a prefix but AKIAshort is not a key",
+])
+def test_scan_lets_ordinary_text_through(tmp_path, benign):
+    proc = _scan(tmp_path, benign + "\n")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_scan_script_and_hook_are_executable():
+    for p in (SCAN, ROOT / ".githooks" / "pre-commit"):
+        assert p.stat().st_mode & stat.S_IXUSR, f"{p} is not executable"
+
+
+def test_scan_staged_path_catches_a_leak_in_a_real_index(tmp_path):
+    """End to end through `git diff --cached`, the path a commit hook actually uses.
+
+    The first version was only exercised on file arguments; its staged-diff pipeline used
+    `grep -E '^\\+'`, which BSD grep rejects, and the error made it print "scan clean".
+    """
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@x"}
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, env=env)
+    (tmp_path / "ok.txt").write_text("nothing to see\n")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "ok.txt"], check=True, env=env)
+    clean = subprocess.run(["bash", str(SCAN)], cwd=tmp_path, capture_output=True, text=True)
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    assert "scan clean" in clean.stdout
+
+    (tmp_path / "leak.env").write_text("HF_TOKEN=hf_" + "Z" * 30 + "\n")   # scan:allow
+    subprocess.run(["git", "-C", str(tmp_path), "add", "leak.env"], check=True, env=env)
+    leak = subprocess.run(["bash", str(SCAN)], cwd=tmp_path, capture_output=True, text=True)
+    assert leak.returncode == 1, leak.stdout + leak.stderr
+    assert "REFUSING" in leak.stderr and "hf_" in leak.stderr
+
+
+def test_scan_fails_closed_when_it_cannot_run(tmp_path):
+    """A scan that cannot run must refuse, not pass."""
+    proc = subprocess.run(["bash", str(SCAN), str(tmp_path / "does-not-exist.txt")],
+                          capture_output=True, text=True)
+    assert proc.returncode == 2
+    assert "REFUSING" in proc.stderr
+    assert "scan clean" not in proc.stdout
+
+
+def test_scan_skips_lines_that_carry_the_allow_marker(tmp_path):
+    proc = _scan(tmp_path, "HF_TOKEN=hf_" + "Q" * 30 + "  # scan:allow\n")   # scan:allow
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_scanner_can_stage_itself(tmp_path):
+    """The script and its tests contain the shapes they look for. With the per-line
+    marker they must pass; without it the scanner would refuse its own commit."""
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@x"}
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, env=env)
+    for src in (SCAN, ROOT / "tests" / "test_part3.py"):
+        (tmp_path / src.name).write_text(src.read_text())
+        subprocess.run(["git", "-C", str(tmp_path), "add", src.name], check=True, env=env)
+    proc = subprocess.run(["bash", str(SCAN)], cwd=tmp_path, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
