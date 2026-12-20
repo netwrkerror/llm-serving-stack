@@ -128,6 +128,9 @@ def _baseline_cells() -> tuple[Cell, ...]:
     return tuple(out)
 
 
+# Plans whose results are compared against predictions written and committed beforehand.
+PREDICTION_FILES = {"baseline": "benchmark/predictions/part3-baseline.md"}
+
 PLANS: dict[str, Plan] = {
     # Purpose: every expectation passes and the pull-back works. Not a measurement.
     "smoke": Plan(
@@ -539,6 +542,10 @@ def expectations_for(run_dir: Path, plan: Plan) -> list[tuple[str, Path | str, s
         ("no cell skipped for the deadline", facts, "^cells_skipped_for_deadline=0$", 1),
         ("calibration not skipped for the deadline", facts, "^calibration_skipped_for_deadline=", 0),
     ]
+    items.append(("artifact rule applied", run_dir / "release-assets.txt", "^assets: [0-9]+$", 1))
+    if plan.name in PREDICTION_FILES:
+        items.append(("predictions were committed before the run", facts,
+                      "^predictions_commit=[0-9a-f]{7,}$", 1))
     if plan.calibration:
         # The smoke run validated with calibration_rc=1 because only the *skip* was an
         # expectation. A calibration that ran and failed is a failed calibration.
@@ -826,7 +833,7 @@ def mean_prompt_tokens(run_dir: Path) -> int | None:
 # ----------------------------------------------------------------------------------------
 def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceiling: float,
                 cpu_cores: float, mem_mib: int, run_id: str | None = None,
-                on_ready=None) -> dict:
+                on_ready=None, predictions: dict | None = None) -> dict:
     """`on_ready` is called once vLLM answers /health -- the moment its compile cache is
     complete on disk. The Modal app passes a Volume commit there, so the cache survives
     even a session that later hits its timeout."""
@@ -864,10 +871,16 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
         "gateway_env": gateway_env(), "max_tokens": MAX_TOKENS,
         "cells": [c.__dict__ for c in plan.cells], "warmup": plan.warmup,
         "calibration": plan.calibration,
+        # {"path": ..., "commit": ...} of the prediction file written before this run, or
+        # None for plans that have none. Predictions are committed first and never edited.
+        "predictions": predictions,
     }
     (run_dir / "conditions.json").write_text(json.dumps(conditions, indent=2))
     facts = Facts(run_dir / "facts.txt")
     facts.put("function_entry_utc", entry_utc)
+    if predictions:
+        facts.put("predictions_file", predictions["path"])
+        facts.put("predictions_commit", predictions["commit"])
     facts.put("vllm_argv", " ".join(vllm_argv()))
 
     # 1. Facts that need no servers.
@@ -1058,10 +1071,14 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
                     proc.kill()
         facts.put("elapsed_s", f"{time.monotonic() - t_start:.1f}")
 
-        # 10. Compress the two metrics streams. A 45-minute session at a 5 s scrape
-        #     interval is ~25 MB of text that gzips 10-20x; replay_metrics.py decompresses.
-        for stream in (run_dir / "metrics").glob("*.openmetrics"):
-            gzip_file(stream)
+        # 10. The artifact rule: run files are committed as text; anything binary, or over
+        #     1 MB after gzip, is a release asset recorded with its SHA-256. The streams
+        #     are therefore left as plain text -- gzipping them in place, as the second
+        #     smoke did, turns diffable text into a binary -- and the check decides per
+        #     file, writing release-assets.txt and a .gitignore for whatever fails.
+        art = subprocess.run(["python", str(REPO / "benchmark" / "check_artifacts.py"),
+                              str(run_dir)], capture_output=True, text=True)
+        say(art.stdout.strip() or "artifact check produced no output")
 
         # 11. Validate, then write the manifest LAST so its count is exact (it counts
         #     itself). The pull-back refuses on anything but equality.

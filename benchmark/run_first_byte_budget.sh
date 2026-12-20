@@ -39,7 +39,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 STACK_DIR="$PWD"
 RUN_ID="run-first-byte-budget${LABEL:+-$LABEL}-$(date +%Y%m%d-%H%M%S)"
-RUN_DIR="$STACK_DIR/benchmark/out/$RUN_ID"
+RUN_DIR="benchmark/out/$RUN_ID"   # repo-relative on purpose: it is printed into the transcript
 mkdir -p "$RUN_DIR"
 OUT="$RUN_DIR/transcript.txt"
 
@@ -269,4 +269,8 @@ echo "  gateway back to shipped config, Ollama back to NUM_PARALLEL=4"
 
 step "done"
 echo "run dir: $RUN_DIR"
+# Logs copied into the run (Ollama's, lsof output) name local paths; the runner's own
+# output does not. Redact before anything is recorded or committed.
+"$PY" scripts/redact_runs.py --apply "$RUN_DIR" > /dev/null || true
+"$PY" benchmark/check_artifacts.py "$RUN_DIR" || true
 validate_run

@@ -150,7 +150,8 @@ def download_weights() -> dict:
 # GPU sessions: one function per plan, because `timeout` is a decorator constant and the
 # timeout *is* the ceiling.
 # ----------------------------------------------------------------------------------------
-def _session_body(plan_name: str, commit: str, ceiling: float) -> dict:
+def _session_body(plan_name: str, commit: str, ceiling: float,
+                  predictions: dict | None = None) -> dict:
     sys.path.insert(0, "/repo/deploy")
     from session_lib import PLANS as _PLANS, Rates as _Rates, run_session
 
@@ -158,7 +159,7 @@ def _session_body(plan_name: str, commit: str, ceiling: float) -> dict:
     result = run_session(plan_name=plan_name, commit=commit, rates=_Rates(**RATES.__dict__),
                          timeout_s=plan.timeout_s, ceiling=ceiling,
                          cpu_cores=SESSION_CPU, mem_mib=SESSION_MEM_MIB,
-                         on_ready=vllm_volume.commit)
+                         on_ready=vllm_volume.commit, predictions=predictions)
     # Make the run directory -- and the compile cache -- visible outside the container.
     # Both smokes missed the compile cache because only runs_volume was committed: the
     # Volume kept the two files vLLM writes early and lost vllm_compile_cache.py and
@@ -231,6 +232,24 @@ def _estimate_usd(plan_name: str) -> float:
     return round(c * {"smoke": 0.7, "baseline": 0.6}.get(plan_name, 0.7), 2)
 
 
+def _predictions_for(plan: str) -> dict | None:
+    """The prediction file for a plan and the commit that last touched it.
+
+    Refuses if the plan needs predictions and the file is missing or was never committed.
+    Uncommitted edits are already refused by the clean-tree check, which covers this file.
+    """
+    from session_lib import PREDICTION_FILES
+    rel = PREDICTION_FILES.get(plan)
+    if not rel:
+        return None
+    if not (REPO_ROOT / rel).is_file():
+        raise SystemExit(f"REFUSING: {plan} needs {rel}; write and commit predictions first")
+    sha = _git("log", "-1", "--format=%h", "--", rel)
+    if not sha:
+        raise SystemExit(f"REFUSING: {rel} exists but has never been committed")
+    return {"path": rel, "commit": sha}
+
+
 def _plan_costs(plan: str) -> tuple[float, float]:
     """(estimate, ceiling) in USD for a plan name, or exit on an unknown plan."""
     if plan == "download":
@@ -288,6 +307,9 @@ def main(plan: str = "smoke", yes: bool = False) -> None:
     today = subprocess.run(["date", "+%Y-%m-%d"], capture_output=True, text=True).stdout.strip()
     estimate, ceiling, remaining = _print_budget(plan)
     commit = _require_clean_commit()
+    pred = _predictions_for(plan)
+    if pred:
+        print(f"predictions: {pred['path']} @ {pred['commit']}")
     if not yes:
         answer = input("Proceed? [y/N] ").strip().lower()
         if answer != "y":
@@ -301,7 +323,7 @@ def main(plan: str = "smoke", yes: bool = False) -> None:
         print("ledger row appended; fill `actual` from the Modal dashboard.")
         return
 
-    result = SESSIONS[plan].remote(plan, commit, ceiling)
+    result = SESSIONS[plan].remote(plan, commit, ceiling, _predictions_for(plan))
     print(json.dumps(result, indent=2))
     run_id = result["run_id"]
 
@@ -318,6 +340,17 @@ def main(plan: str = "smoke", yes: bool = False) -> None:
           f"{'OK' if ok else 'MISMATCH'}")
     if not ok:
         raise SystemExit("pull-back incomplete; do not trust this run directory yet")
+    # The session runs in a container that knows nothing about this machine, so there is
+    # nothing for it to redact and its manifest, hashes and VALID marker are written over
+    # final content. This verifies that, without modifying the run: any local value in a
+    # pulled file stops here rather than at the pre-commit scan.
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import redact_runs
+    hits = redact_runs.scan_dir(dest, redact_runs.build_rules(redact_runs.local_values(REPO_ROOT)),
+                                apply=False)
+    if hits:
+        raise SystemExit(f"REFUSING: local values found in pulled run files: {sorted(hits)}")
+    print("local-structure check on the pulled run: clean")
     for marker in ("VALID", "INVALID"):
         if (dest / marker).is_file():
             print(f"run is {marker}: {(dest / marker).read_text().strip()}")

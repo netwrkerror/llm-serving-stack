@@ -27,7 +27,7 @@ services:
       # To give the container the host's credentials, mount them read-only and point
       # the SDK at them, or pass a role's env vars in from your shell:
       #   volumes:
-      #     - ~/.aws:/home/app/.aws:ro
+      #     - ~/.aws:/home/app/.aws:ro   # scan:allow (an example path, not this machine's)
       #   environment:
       #     AWS_PROFILE: "${AWS_PROFILE}"
       #     AWS_REGION: "${AWS_REGION}"

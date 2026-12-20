@@ -420,20 +420,30 @@ def test_clean_check_ignores_only_the_ledger(tmp_path):
 
 # --- Checkpoint 3 changes ---------------------------------------------------------------
 
-def test_part3_run_dirs_are_unignored_and_other_runs_still_ignored(tmp_path):
-    """Uses the repo's real .gitignore in a scratch repo. `benchmark/out/` would block the
-    negation; `benchmark/out/*` is what makes `!benchmark/out/run-part3-*/` work."""
+def test_run_text_is_tracked_snapshots_and_strays_are_not(tmp_path):
+    """Uses the repo's real .gitignore in a scratch repo. Text of every run-* directory and
+    run-*.txt transcript is tracked; prometheus-snapshot/ inside a run, and anything not
+    named run-*, stays ignored. `benchmark/out/` would block all the negations."""
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@x",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@x"}
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, env=env)
     (tmp_path / ".gitignore").write_text((ROOT / ".gitignore").read_text())
+    out = tmp_path / "benchmark" / "out"
     for d in ("run-part3-smoke-1", "run-fallback-1"):
-        (tmp_path / "benchmark" / "out" / d).mkdir(parents=True)
-        (tmp_path / "benchmark" / "out" / d / "facts.txt").write_text("x\n")
-    out = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"],
-                         capture_output=True, text=True, env=env).stdout
-    assert "benchmark/out/run-part3-smoke-1/facts.txt" in out
-    assert "run-fallback-1" not in out
+        (out / d).mkdir(parents=True)
+        (out / d / "facts.txt").write_text("x\n")
+    (out / "run-fallback-1" / "prometheus-snapshot" / "01ABC").mkdir(parents=True)
+    (out / "run-fallback-1" / "prometheus-snapshot" / "01ABC" / "index").write_bytes(b"\x00")
+    (out / "run-1-20261114-1.txt").write_text("transcript\n")
+    (out / "orphaned-1").mkdir(); (out / "orphaned-1" / "x").write_text("x\n")
+    (out / ".last-exported").write_text("run-1\n")
+    status = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"],
+                            capture_output=True, text=True, env=env).stdout
+    assert "benchmark/out/run-part3-smoke-1/facts.txt" in status
+    assert "benchmark/out/run-fallback-1/facts.txt" in status
+    assert "benchmark/out/run-1-20261114-1.txt" in status
+    assert "prometheus-snapshot" not in status
+    assert "orphaned-1" not in status and ".last-exported" not in status
 
 
 def test_image_excludes_writeups_predictions_and_ledger_but_clean_check_keeps_writeups():
@@ -482,6 +492,15 @@ def test_model_impl_lines_capture_the_registry_decision():
            "unrelated\n")
     lines = sl.model_impl_lines(log)
     assert len(lines) == 3 and "Transformers modeling backend" in lines[1]
+
+
+def test_session_applies_the_artifact_rule_and_no_longer_gzips_in_place():
+    src = (ROOT / "deploy" / "session_lib.py").read_text()
+    body = src[src.index("def run_session"):]
+    assert "check_artifacts.py" in body
+    assert "gzip_file(stream)" not in body, "in-place gzip makes a committed binary"
+    descs = [d for d, *_ in sl.expectations_for(Path("/x"), sl.PLANS["smoke"])]
+    assert "artifact rule applied" in descs
 
 
 def test_gzip_roundtrip_through_replay_materialize(tmp_path):
@@ -595,3 +614,56 @@ def test_model_impl_auto_is_explicit_and_checked(tmp_path):
     descs = [d for d, *_ in sl.expectations_for(tmp_path, sl.PLANS["smoke"])]
     assert "Llama served through the Transformers modeling backend" in descs
     assert any("vLLM generation-token delta recorded" in d for d in descs)
+
+
+# --- local directory structure must not be committed ------------------------------------
+
+@pytest.mark.parametrize("leak", [
+    "run dir: /Users/someone/work/proj/benchmark/out/run-x",       # scan:allow
+    "model store at /home/alice/.ollama/models/blobs",             # scan:allow
+])
+def test_scan_refuses_home_directory_paths(tmp_path, leak):
+    proc = _scan(tmp_path, leak + "\n")
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert "REFUSING" in proc.stderr
+
+
+def test_scan_refuses_this_machines_hostname_and_parent_folders(tmp_path):
+    """Derived the same way the script derives them, so the test holds on any machine and
+    the real values stay out of this file."""
+    import socket
+    host = subprocess.run(["hostname", "-s"], capture_output=True, text=True).stdout.strip() \
+        or socket.gethostname().split(".")[0]
+    proc = _scan(tmp_path, f"copied from {host} at noon\n")
+    assert proc.returncode == 1, f"hostname {host!r} was not refused: {proc.stdout}{proc.stderr}"
+    home = Path.home().resolve()
+    try:
+        parents = ROOT.resolve().relative_to(home).parts[:-1]
+    except ValueError:
+        pytest.skip("repo is not under $HOME; parent-folder rule derives nothing")
+    if parents:
+        proc = _scan(tmp_path, f"see /{parents[0]}/something/else\n")
+        assert proc.returncode == 1, "a parent folder name as a path segment must be refused"
+
+
+def test_scan_still_passes_ordinary_repo_relative_paths(tmp_path):
+    proc = _scan(tmp_path, "run dir: benchmark/out/run-part3-smoke-1\nsee deploy/session_lib.py\n")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_session_commits_the_compile_cache_volume():
+    src = (ROOT / "deploy" / "modal_vllm.py").read_text()
+    assert "on_ready=vllm_volume.commit" in src, "cache must be committed when vLLM is ready"
+    assert src.count("vllm_volume.commit()") >= 1
+    import inspect
+    assert "on_ready" in inspect.signature(sl.run_session).parameters
+
+
+def test_baseline_requires_committed_predictions_and_records_their_commit(tmp_path):
+    assert sl.PREDICTION_FILES == {"baseline": "benchmark/predictions/part3-baseline.md"}
+    descs = [d for d, *_ in sl.expectations_for(tmp_path, sl.PLANS["baseline"])]
+    assert "predictions were committed before the run" in descs
+    smoke = [d for d, *_ in sl.expectations_for(tmp_path, sl.PLANS["smoke"])]
+    assert "predictions were committed before the run" not in smoke
+    src = (ROOT / "deploy" / "modal_vllm.py").read_text()
+    assert "_predictions_for(plan)" in src and "never been committed" in src
