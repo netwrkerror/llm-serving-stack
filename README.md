@@ -218,6 +218,10 @@ is snapshotted out first, so nothing is lost.
 
 #### Reading an earlier run
 
+Run directories under `benchmark/out/` are committed as text. Prometheus snapshots for
+Parts 1 and 2 are in the release asset `part1-2-prometheus-snapshots-20261219.tar.gz`
+(SHA-256 `7562c8c90221a1dbe3f87264dcb2695fbe1fca962271fa73e0a094379f2b1a48`).
+
 The dashboard has a **Data source** variable at the top. It defaults to the live
 Prometheus, and pointing it at an archived run needs no edits to any panel.
 
@@ -427,9 +431,13 @@ llm-serving-stack/
 ├── docker-compose.yml
 ```
 
-Run output lands in `benchmark/out/run-<label>-<timestamp>/` (gitignored). Runs are
-never destroyed; a run that fails its own declared expectations is kept and marked
-`INVALID`, and the report scripts refuse to read its numbers.
+Run output lands in `benchmark/out/run-<label>-<timestamp>/`. Run files are committed as
+text; anything binary, or over 1 MB after gzip, goes to a release asset with its SHA-256
+recorded in the run directory (`benchmark/check_artifacts.py` applies that rule at the end
+of every run). Runs are never destroyed; a run that fails its own declared expectations is
+kept and marked `INVALID`, and the report scripts refuse to read its numbers. Paths written
+into run files are repo-relative, and the pre-commit scan refuses absolute home paths, host
+names and the folders above the repo.
 
 ---
 

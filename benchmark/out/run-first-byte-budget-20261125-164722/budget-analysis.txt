@@ -1,0 +1,61 @@
+=== unbounded arm: what the backend actually did ===
+post-slot first-byte wait: n=24
+  p50 2285ms   p90 2480ms   p99 2598ms   max 2598ms   min 195ms
+
+client-observed TTFT (includes queue wait): n=24
+  p50 2290ms   p90 2490ms   p99 2604ms   max 2604ms   min 234ms
+  NOTE the two distributions above are different quantities. The budget bounds the first,
+  not the second; the gap between them is queue wait. With the
+  gateway's slot count >= the client's concurrency there is no
+  queue wait to speak of and the two nearly coincide -- which is
+  a property of this configuration, not a general one. Raise
+  concurrency above the slot count and they diverge.
+
+If a budget had been set, from the unbounded arm's own first-byte waits:
+
+    budget   abandoned   % of run   that would have succeeded
+  --------  ----------  ---------  --------------------------
+     0.50s          23      95.8%                        23.0
+     0.75s          22      91.7%                        22.0
+     1.00s          22      91.7%                        22.0
+     1.50s          21      87.5%                        21.0
+     2.00s          21      87.5%                        21.0
+     2.50s           1       4.2%                         1.0
+     3.00s           0       0.0%                         0.0
+     4.00s           0       0.0%                         0.0
+
+  arm success rate: 24/24 = 100.0%
+
+  This is an UPPER BOUND, not a prediction. The counterfactual is
+  computed from a system carrying all of its load on one backend. A
+  budget that actually fires moves work off that backend, which
+  shortens the queue for everything behind it, so the observed
+  fallback rate below is expected to come in *under* this table. The
+  budget changes the load it is reacting to; it is not a filter
+  applied to a fixed distribution.
+
+=== the arm that actually had a budget set ===
+  requests          24
+  succeeded         24
+  fell back         14
+  observed fallback rate  58.3%
+
+  Compare against the counterfactual row for this budget. The
+  observed rate being lower is the feedback effect described
+  above, not a measurement error -- and it is the reason the
+  cost of a badly chosen budget cannot be read off the
+  unbounded arm alone.
+
+  first-byte wait of requests that were served: n=24
+  p50 1194ms   p90 1267ms   p99 1543ms   max 1543ms   min 210ms
+
+=== arm against arm: the only unconfounded comparison ===
+                             control      budget
+  p50 client TTFT              2290ms       1200ms
+  p90 client TTFT              2490ms       1273ms
+
+  Within the budget arm, comparing fallen-back requests
+  against normally-served ones is CONFOUNDED: a request falls
+  back because it met a busy primary, so that group is the
+  slow group by selection. Do not read it as the cost of
+  falling back.

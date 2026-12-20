@@ -1,0 +1,221 @@
+stalled backend | n=24 c=4 reps=2 budget=1.0s
+nobudget arm: n=4 request_timeout=15s
+gateway admission: GATEWAY_MAX_CONCURRENT_REQUESTS=1
+host: arm64 | Apple M5 Pro
+ollama: ollama version is 0.32.5 | python: Python 3.12.4
+run id: run-stalled-backend-slots1-20261125-174529
+git HEAD: c9c203a
+
+=== 1. Rosetta guard ===
+  shell arch: arm64
+
+=== 2. Stop the menu-bar app, any ollama, and any old stall server ===
+  clear
+
+=== 3. Launch the stall server and the real secondary ===
+  stall server up on 11436 (pid 16258), secondary up on 11435
+
+=== 4. Prove the stall server really stalls before trusting the run to it ===
+  held a request open for 4s without answering
+
+=== 5. Confirm the secondary is on Metal, and warm it ===
+library=Metal
+  warm
+
+=== 6. Refuse to run if a stray server owns the gateway port ===
+
+=== 7. No budget: what a stall costs when nothing abandons it ===
+ Container llm-serving-stack-gateway-1 Starting 
+ Container llm-serving-stack-gateway-1 Started 
+ Container llm-serving-stack-gateway-1 Restarting 
+ Container llm-serving-stack-gateway-1 Started 
+{"status":"ok","now_ms":1795653952747.5205,"backend":"http://host.docker.internal:11434","backend_kind":"ollama","backends":{"ollama":true,"openai":true},"tiers":{"fast":"ollama:llama3.2:1b","balanced":"ollama:llama3.2:1b","powerful":"ollama:llama3.2:1b"},"queue_slots":1}
+  nobudget arm: budget unset, request_timeout=15s
+
+fallback load | n=4 c=4 max_tokens=120 label=nobudget
+wall 62.82s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.04    openai      fast     200   62.223   62.78   86              
+   1     0.07    openai      fast     200   15.228   15.74   76              
+   2     0.07    openai      fast     200   46.572   47.02   69              
+   3     0.07    openai      fast     200   30.943   31.39   70              
+
+summary
+  requests                4
+  succeeded               4
+  failed                  0
+  served by primary       0 (ollama)
+  fell back               4
+  fallback backends       openai
+  p50 e2e, normal         -
+  p50 e2e, fell back      39.204s
+  p50 ttft, normal        -
+  p50 ttft, fell back     38.757s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none
+wrote <repo>/benchmark/out/run-stalled-backend-slots1-20261125-174529/nobudget/report.txt and samples.json
+
+=== 8.1  budget set, repeat 1/2 ===
+ Container llm-serving-stack-gateway-1 Starting 
+ Container llm-serving-stack-gateway-1 Started 
+ Container llm-serving-stack-gateway-1 Restarting 
+ Container llm-serving-stack-gateway-1 Started 
+{"status":"ok","now_ms":1795654023513.8264,"backend":"http://host.docker.internal:11434","backend_kind":"ollama","backends":{"ollama":true,"openai":true},"tiers":{"fast":"ollama:llama3.2:1b","balanced":"ollama:llama3.2:1b","powerful":"ollama:llama3.2:1b"},"queue_slots":1}
+  budget arm: 1.0s
+
+fallback load | n=24 c=4 max_tokens=120 label=rep1
+wall 39.69s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.04    openai      fast     200    2.867    3.39   90              
+   1     0.07    openai      fast     200    4.532    5.02   83              
+   2     0.07    openai      fast     200    6.180    6.66   82              
+   3     0.07    openai      fast     200    1.192    1.67   75              
+   4     1.74    openai      fast     200    6.150    6.62   81              
+   5     3.43    openai      fast     200    6.094    6.62   82              
+   6     5.08    openai      fast     200    6.140    6.60   79              
+   7     6.72    openai      fast     200    6.126    6.60   82              
+   8     8.36    openai      fast     200    6.137    6.65   85              
+   9    10.06    openai      fast     200    6.122    6.65   91              
+  10    11.68    openai      fast     200    6.190    6.60   71              
+  11    13.33    openai      fast     200    6.124    6.59   73              
+  12    15.01    openai      fast     200    6.077    6.60   91              
+  13    16.71    openai      fast     200    6.078    6.46   66              
+  14    18.29    openai      fast     200    6.051    6.53   82              
+  15    19.92    openai      fast     200    6.054    6.52   81              
+  16    21.61    openai      fast     200    6.010    6.56   82              
+  17    23.17    openai      fast     200    6.168    6.57   69              
+  18    24.81    openai      fast     200    6.103    6.62   83              
+  19    26.44    openai      fast     200    6.160    6.65   83              
+  20    28.17    openai      fast     200    6.085    6.53   75              
+  21    29.74    openai      fast     200    6.136    6.70   88              
+  22    31.44    openai      fast     200    6.192    6.62   70              
+  23    33.10    openai      fast     200    6.139    6.59   78              
+
+summary
+  requests                24
+  succeeded               24
+  failed                  0
+  served by primary       0 (ollama)
+  fell back               24
+  fallback backends       openai
+  p50 e2e, normal         -
+  p50 e2e, fell back      6.601s
+  p50 ttft, normal        -
+  p50 ttft, fell back     6.123s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none
+wrote <repo>/benchmark/out/run-stalled-backend-slots1-20261125-174529/rep1/report.txt and samples.json
+
+=== 8.2  budget set, repeat 2/2 ===
+ Container llm-serving-stack-jaeger-init-1 Waiting 
+ Container llm-serving-stack-jaeger-init-1 Exited 
+ Container llm-serving-stack-gateway-1 Restarting 
+ Container llm-serving-stack-gateway-1 Started 
+{"status":"ok","now_ms":1795654069921.624,"backend":"http://host.docker.internal:11434","backend_kind":"ollama","backends":{"ollama":true,"openai":true},"tiers":{"fast":"ollama:llama3.2:1b","balanced":"ollama:llama3.2:1b","powerful":"ollama:llama3.2:1b"},"queue_slots":1}
+  budget arm: 1.0s
+
+fallback load | n=24 c=4 max_tokens=120 label=rep2
+wall 39.60s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.04    openai      fast     200    6.249    6.70   78              
+   1     0.06    openai      fast     200    4.608    5.06   78              
+   2     0.06    openai      fast     200    2.931    3.44   88              
+   3     0.06    openai      fast     200    1.181    1.77   90              
+   4     1.83    openai      fast     200    6.076    6.53   79              
+   5     3.50    openai      fast     200    6.027    6.63   92              
+   6     5.12    openai      fast     200    6.177    6.68   87              
+   7     6.74    openai      fast     200    6.233    6.71   83              
+   8     8.36    openai      fast     200    6.256    6.70   76              
+   9    10.13    openai      fast     200    6.095    6.55   78              
+  10    11.80    openai      fast     200    6.047    6.67   95              
+  11    13.45    openai      fast     200    6.185    6.65   80              
+  12    15.06    openai      fast     200    6.204    6.65   77              
+  13    16.68    openai      fast     200    6.196    6.60   69              
+  14    18.47    openai      fast     200    5.982    6.43   78              
+  15    20.11    openai      fast     200    5.969    6.48   79              
+  16    21.71    openai      fast     200    6.043    6.49   76              
+  17    23.28    openai      fast     200    6.085    6.57   83              
+  18    24.91    openai      fast     200    6.110    6.57   79              
+  19    26.59    openai      fast     200    6.063    6.51   78              
+  20    28.20    openai      fast     200    6.071    6.57   76              
+  21    29.85    openai      fast     200    6.075    6.48   70              
+  22    31.48    openai      fast     200    6.021    6.50   82              
+  23    33.10    openai      fast     200    6.038    6.50   79              
+
+summary
+  requests                24
+  succeeded               24
+  failed                  0
+  served by primary       0 (ollama)
+  fell back               24
+  fallback backends       openai
+  p50 e2e, normal         -
+  p50 e2e, fell back      6.557s
+  p50 ttft, normal        -
+  p50 ttft, fell back     6.073s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none
+wrote <repo>/benchmark/out/run-stalled-backend-slots1-20261125-174529/rep2/report.txt and samples.json
+
+=== 9. What the stall server saw ===
+Stalled-connection hold times, by arm
+held_ms is accept -> close, per stalled POST; GETs are never timed
+
+  arm             n  held_ms p50      min      max   under   over  OPEN   note
+  --------------------------------------------------------------------------------------
+  nobudget        4        15034    15026    15045       0      4     0   ~request_timeout — the control that the timer measures something real
+  probe           1         4052     4052     4052       0      1     0   ~4 s — the pre-run check that the stall server really stalls
+  rep1           24         1017     1001     1034      24      0     0   ~budget — the arm under test
+  rep2           24         1014     1006     1047      24      0     0   ~budget — the arm under test
+
+  OPEN is connections still held when the server was told to stop —
+  i.e. ones the gateway never closed at all. Any non-zero value there
+  invalidates the arm, and is a different failure from a late close.
+
+  under/over is against the server's --under-ms threshold. The arms
+  separating cleanly is the result; a budget arm drifting towards the
+  no-budget arm's interval would mean the budget stopped firing even
+  though every connection still closed.
+
+wrote <repo>/benchmark/out/run-stalled-backend-slots1-20261125-174529/stall-intervals.txt
+
+=== 10. Export this run's Prometheus data ===
+  exported
+
+=== 11. Restore the default stack ===
+  gateway back to shipped config, Ollama back to NUM_PARALLEL=4
+
+=== done ===
+run dir: <repo>/benchmark/out/run-stalled-backend-slots1-20261125-174529
+
+=== run validity: 17 expectation(s), 0 failed ===
+ok      the secondary was on Metal  (2 match(es))
+ok      the secondary was not CPU-only  (absent, as required)
+ok      the stall server accepted requests  (24 match(es))
+ok      it stalled rather than answering  (24 match(es))
+ok      the nobudget arm ran with no budget  (1 match(es))
+ok      the budget arm ran with the budget set  (2 match(es))
+ok      every budget-arm request fell back  (2 match(es))
+ok      and none of them failed  (3 match(es))
+ok      the gateway ran at the slot count asked for  (3 match(es))
+ok      every budget-arm connection closed  (24 match(es))
+ok      and each within 2000ms of being accepted  (24 match(es))
+ok      no budget-arm connection was held longer  (absent, as required)
+ok      no-budget connections were held to the timeout  (4 match(es))
+ok      none of them closed early  (absent, as required)
+ok      the interval report was written  (2 match(es))
+ok      no budget-arm connection outlived the run  (absent, as required)
+ok      nor any no-budget one  (absent, as required)
+  -> VALID

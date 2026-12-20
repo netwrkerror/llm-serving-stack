@@ -1,0 +1,6 @@
+services:
+  gateway:
+    environment:
+      GATEWAY_TIER_FAST: "ollama:llama3.2:1b,openai:llama3.2:1b"
+      GATEWAY_OLLAMA_URL: "http://host.docker.internal:11434"
+      GATEWAY_OPENAI_URL: "http://host.docker.internal:11435/v1"

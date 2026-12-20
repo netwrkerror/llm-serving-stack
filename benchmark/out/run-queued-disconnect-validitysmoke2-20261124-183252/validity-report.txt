@@ -1,0 +1,7 @@
+ok      Ollama on Metal, not a CPU fallback  (2 match(es))
+ok      Ollama NOT on a CPU-only build  (absent, as required)
+ok      OLLAMA_NUM_PARALLEL reached the server  (1 match(es))
+ok      gateway came up with one queue slot  (1 match(es))
+ok      the clock offset was measurable  (1 match(es))
+ok      every disconnect pair ran  (1 match(es))
+ok      the gateway log carries req_ids  (24 match(es))

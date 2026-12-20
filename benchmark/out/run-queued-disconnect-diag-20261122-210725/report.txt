@@ -1,0 +1,57 @@
+queued disconnect | arms=disconnect | disconnect pairs=20 | control pairs=20 | max_tokens A=400 B=32
+gateway slots=1, OLLAMA_NUM_PARALLEL=1 (B must queue behind A)
+wall clock: 2026-11-22 21:08:38 MST
+ollama log poll: 10 ms  (a cancel stamp trails Ollama's own write by up to one interval)
+clock offset probe: {'usable': True, 'samples': 25, 'offset_ms_best': 0.124, 'uncertainty_ms': 1.192, 'offset_ms_median': 0.516, 'offset_spread_ms': 15.398, 'rtt_min_ms': 2.383, 'method': 'NTP-style bracket via /health now_ms'}
+
+ORDERING per disconnect pair  (2,3,5 gateway clock | 4 host clock)
+ pair  A task   2 finally   3 aclose   5 B admit   4 cancel  B wait ms  B unattr
+--------------------------------------------------------------------------------
+    0      18         0.0       +0.0        +2.8       +6.2       61.0       1.2
+    1      63         0.0       +0.0        +2.5      +13.2       60.2       1.1
+    2     112         0.0       +0.0        +2.9      +10.0       61.7       1.1
+    3     160         0.0       +0.0        +2.6      +12.5       60.8       1.2
+    4     209         0.0       +0.0        +2.3       +8.5       60.5       1.2
+    5     257         0.0       +0.1        +2.8      +10.0       60.9       1.3
+    6     306         0.0       +0.0        +2.7       +5.9       60.9       1.3
+    7     354         0.0       +0.0        +2.6      +10.2       60.4       1.2
+    8     403         0.0       +0.0        +2.7      +12.9       61.6       1.3
+    9     451         0.0       +0.0        +2.1      +11.1       60.4       1.2
+   10     500         0.0       +0.0        +2.1      +10.1       61.6       1.2
+   11     525         0.0       +0.0        +4.0      +10.0       62.5       1.3
+   12     573         0.0       +0.0        +2.8       +4.2       55.3       1.3
+   13     621         0.0       +0.0        +2.6       +9.4       60.7       1.3
+   14     670         0.0       +0.0        +1.7       +4.2       59.8       1.2
+   15     718         0.0       +0.0        +2.6       +8.3       52.9       1.2
+   16     769         0.0       +0.0        +2.6       +8.8       60.5       1.3
+   17     817         0.0       +0.0        +2.9       +9.3       60.4       1.3
+   18     862         0.0       +0.0        +2.5      +10.7       61.7       1.7
+   19     911         0.0       +0.0        +2.3      +10.0       60.3       1.4
+
+SUMMARY
+  disconnect pairs usable        20/20
+  control pairs usable           0/20
+  LATE pairs (slot held >10 s)   0/20  <-- none
+  slot held, max (ms)            62.5
+  pairs with both stamps         20
+  B admitted BEFORE A cancelled  20/20
+  gap B_admit - A_cancel (ms)    p50 -6.9  min -10.7  max -1.3
+  CROSS-CLOCK. offset 0.124 ms, uncertainty +/-1.192 ms,
+  plus up to 10 ms of log-poll lag on the cancel stamp,
+  which biases the cancel stamp LATE and so makes B look earlier than it was.
+  |p50 gap| 6.9 ms < poll 10 ms -> ORDERING NOT RESOLVED.
+  The clock-independent check below is what answers the question.
+  gaps larger than the offset uncertainty: 20/20  <- only these are individually resolvable
+  aclose() duration (ms)         p50 0.002  max 0.003
+  finally -> B admitted (ms)     p50 2.6  max 4.0  (same clock, reliable)
+
+THE CLOCK-INDEPENDENT CHECK — B's ollama.unattributed_ms
+  Ollama's own accounting of time B spent waiting inside Ollama.
+  disconnect  n=20  p50 1.3 ms   min 1.1   max 1.7
+  control     no values
+
+B's gateway queue wait
+  disconnect  n=20  p50 60.6 ms   max 62.5
+
+LATE FINALIZATION: 0 disconnect pair(s) with no request_cancelled
+

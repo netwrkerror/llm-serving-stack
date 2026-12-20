@@ -1,0 +1,44 @@
+fallback load | n=24 c=4 max_tokens=120 label=budget
+wall 20.98s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.05    ollama      fast     200    0.207    0.72   83              
+   1     0.07    ollama      fast     200    1.721    2.42   82              
+   2     0.07    ollama      fast     200    0.909    1.53   82              
+   3     0.07    ollama      fast     200    2.579    3.24   77              
+   4     0.77    ollama      fast     200    2.710    3.45   84              
+   5     1.60    ollama      fast     200    2.782    3.37   72              
+   6     2.49    ollama      fast     200    2.643    3.52   86              
+   7     3.32    ollama      fast     200    2.858    3.49   81              
+   8     4.22    ollama      fast     200    2.766    3.56   88              
+   9     4.97    ollama      fast     200    2.966    3.77   93              
+  10     6.01    ollama      fast     200    2.891    3.84  108              
+  11     6.81    ollama      fast     200    3.202    3.76   74              
+  12     7.78    ollama      fast     200    2.968    3.72   81              
+  13     8.74    ollama      fast     200    2.918    3.60   89              
+  14     9.85    ollama      fast     200    2.676    3.45   89              
+  15    10.57    ollama      fast     200    2.899    3.42   71              
+  16    11.50    ollama      fast     200    2.693    3.29   75              
+  17    12.35    ollama      fast     200    2.638    3.32   80              
+  18    13.31    ollama      fast     200    2.571    3.14   79              
+  19    13.99    ollama      fast     200    2.646    3.36   82              
+  20    14.79    ollama      fast     200    2.754    3.44   79              
+  21    15.67    ollama      fast     200    2.748    3.29   75              
+  22    16.45    ollama      fast     200    2.726    3.67  102              
+  23    17.35    ollama      fast     200    2.959    3.64   81              
+
+summary
+  requests                24
+  succeeded               24
+  failed                  0
+  served by primary       24 (ollama)
+  fell back               0
+  p50 e2e, normal         3.448s
+  p50 e2e, fell back      -
+  p50 ttft, normal        2.737s
+  p50 ttft, fell back     -
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none

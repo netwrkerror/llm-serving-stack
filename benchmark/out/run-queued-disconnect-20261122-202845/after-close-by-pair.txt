@@ -1,0 +1,29 @@
+tokens generated after close | run-queued-disconnect-20261122-202845
+rule: eval_count where llama.cpp printed a timing block, else context - prompt
+
+ pair   task  received  generated   after      source   slot_ms  late
+---------------------------------------------------------------------
+    0     18         1        400     399  eval_count  100957.6   YES
+    1    452         1        400     399  eval_count  122432.0   YES
+    2    886         1         13      12  ctx-prompt      61.3      
+    3    935         1         12      11  ctx-prompt      62.3      
+    4    983         1         13      12  ctx-prompt      61.3      
+    5   1032         1        400     399  eval_count  154631.8   YES
+    6   1466         1         12      11  ctx-prompt      55.5      
+    7   1514         1         12      11  ctx-prompt      61.8      
+    8   1562         1         13      12  ctx-prompt      61.0      
+    9   1611         1         13      12  ctx-prompt      62.0      
+   10   1660         1         13      12  ctx-prompt      61.2      
+   11   1709         1         12      11  ctx-prompt      60.7      
+   12   1757         1         13      12  ctx-prompt      53.9      
+   13   1806         1         12      11  ctx-prompt      58.7      
+   14   1854         1         13      12  ctx-prompt      61.3      
+   15   1903         1         13      12  ctx-prompt      60.3      
+   16   1952         1         13      12  ctx-prompt      60.6      
+   17   2001         1         12      11  ctx-prompt      60.7      
+   18   2049         1        400     399  eval_count  136247.8   YES
+   19   2461         1         13      12  ctx-prompt      60.8      
+
+normal pairs: n=16  after_close total 186  mean 11.62  p50 12  max 12
+late pairs: n=4  after_close total 1596  mean 399.00  p50 399  max 399
+source split: {'eval_count': 4, 'ctx-prompt': 16}

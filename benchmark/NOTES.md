@@ -1053,3 +1053,108 @@ time was "not skipped for the deadline". The run directory is not rewritten — 
 what the run believed about itself, which is the point of writing expectations down
 first — and the plan now declares `calibration_rc=0`, so a second smoke cannot validate
 the same way.
+
+
+## Part 3 — second smoke, and the Part 1/2 runs enter the repo (2026-12-19)
+
+**`run-part3-smoke-20261219-230109`: VALID, 40 of 40, calibration exited 0, usage flows
+through the gateway.** Both cells report `tokens_source=usage`, and three independent
+counts agree exactly on each: the loader's usage total, its chunk total, and vLLM's own
+`generation_tokens_total` delta — 1280 = 5 × 256. Client TTFT p50 35 ms direct, 38 ms
+through the gateway. `--model-impl auto` resolved to the Transformers backend and the
+expectation on it passed. The manifest matched the pull exactly (49 = 49); the streams are
+gzipped (vLLM's 1.5 MB → 137 KB). Not publishable — n=5, c=1 — but every mechanism the
+baseline depends on has now run once end to end.
+
+**It was not a warm start, and the reason is not what I assumed.** `startup_compile_cache`
+read `miss` again. The cache key was identical across both smokes (`377bc0ec61`) and the
+`vllm-cache` Volume held that directory before the second run, so persistence and keying
+both worked. vLLM still compiled — in 3.98 s instead of 7.17 s, which looks like partial
+reuse. The Volume's cache directory held only `computation_graph.py` and
+`cache_key_factors.json` — the two files vLLM writes early — and neither
+`vllm_compile_cache.py` (the handles vLLM loads from, `compilation/backends.py:155`) nor
+`inductor_cache/` (which vLLM keeps under the same base directory,
+`compiler_interface.py:30-32`), both written when compilation ends. The session committed
+`runs_volume` explicitly and `vllm_volume` never; Modal's background commit caught the
+early files and not the late ones. Fixed: the cache Volume is committed the moment vLLM
+answers `/health`, and again at the end. The baseline should be the first true warm start. Launch→ready fell from
+90.0 s to 75.0 s, but almost all of that is the *unaccounted* phase (41.1 → 28.8 s —
+process start, imports, API server), not compilation. A true warm-start number is still
+owed.
+
+## 2026-12-20 — run directories enter git; the artifact rule
+
+**History.** Every run directory and transcript from Parts 1 and 2 was kept only on the
+machine that produced it until 2026-12-19: `benchmark/out/` had been ignored since the
+first runner was written, so `RESULTS.md` cited 27 sources no reader could open. They are
+now committed as text. Before anything was changed, all of them were copied byte-for-byte
+outside the repository with a SHA-256 for each of 2,012 files; those originals stay local.
+
+**The artifact rule.** Run files are committed as text. Anything binary, or over 1 MB
+after gzip, goes to a release asset with its SHA-256 recorded in the run directory.
+`benchmark/check_artifacts.py` applies it at the end of every runner and of every Part 3
+session: it writes `release-assets.txt` (path, size, gzipped size, reason, SHA-256 per
+file) and, for anything not already ignored repo-wide, a `.gitignore` inside the run
+directory — because a record alone does not stop `git add`. Across the 43 existing run
+directories the only files that fail the rule are Prometheus TSDB snapshots.
+
+**Release assets.** Built with numeric owner and group 0, no owner names, no extended
+attributes or AppleDouble files, and `gzip -n` so the header carries no name or time:
+
+| asset | contents | bytes | SHA-256 |
+|---|---|---|---|
+| `part1-2-prometheus-snapshots-20261219.tar.gz` | 32 runs' snapshots | 15,922,792 | `7562c8c90221a1dbe3f87264dcb2695fbe1fca962271fa73e0a094379f2b1a48` |
+| `pathcheck-prometheus-snapshots-20261220.tar.gz` | the three verification runs below | 2,639,183 | `5d4af64c556b0ba56f3aeb33832a9ba9529f2e063f044046dd191cff3b8716e8` |
+
+Every per-file SHA-256 in the run directories was checked against the bytes inside the
+tarballs, with no mismatch.
+
+**Two things the rule changed that had been decided otherwise.** The second smoke run
+gzipped its two metrics streams in place; under this rule a `.gz` is a binary, so sessions
+now leave the streams as text and let the check decide by gzipped size. Run
+`run-part3-smoke-20261219-230109` keeps its two `.gz` files (147 KB) as committed — it
+predates the rule and run directories are not rewritten. And `REDACTIONS.txt` files are
+written only with `--record` and are ignored by git; the counts live here.
+
+**The runner change is paths only, and a fresh run still needed redacting.** The six
+runners now set `RUN_DIR` relative to the repository root (each `cd`s there once, first
+thing, and never again), so their own output prints `benchmark/out/...`. That was not
+enough: `ollama.log`, which the runner copies in, names the model store's absolute path
+seven times. So each runner now redacts its run directory before recording artifacts.
+`run_queued_disconnect.sh` was re-run to show the disconnect check still reproduces:
+`run-queued-disconnect-pathcheck2-20261220-080842`, VALID 7 of 7, 3 of 3 pairs usable, 0
+late, slot held at most 60.8 ms, `finally` → B admitted 2.6 ms p50 — against 63.6 ms and
+2.7 ms in the published validation run. QUICK mode, three pairs: a mechanism check, not a
+measurement.
+
+**The first verification run does not count, and why it is kept.**
+`run-queued-disconnect-pathcheck-20261220-080422` is also VALID, but I edited the runner
+script while bash was executing it. Bash reads a script incrementally, so the run executed
+a file that changed underneath it; it happened to pick up the inserted line cleanly. The
+same hazard was written down earlier in this file and I did it anyway. The run is kept,
+because runs are, and the clean one above is the evidence; its script was hashed before
+and after.
+
+**Predictions are part of a run's conditions.** A plan listed in
+`session_lib.PREDICTION_FILES` refuses to start unless its prediction file exists and is
+committed, and records that file's last commit in `conditions.json` and `facts.txt`, with
+an expectation on it. A prediction file is never edited after its commit.
+
+**The order of redaction, marker and hashes, and what checks it.** Redaction rewrites
+text, so it has to run before `validate_run` writes VALID and before the artifact hashes
+are recorded. Four runners already had that order. `run_suite.sh` and `run_disconnect.sh`
+did not: they call `validate_run` before exporting the snapshot, and the redaction line had
+been added at the very end. It now sits immediately before `validate_run` in both; the
+artifact check stays after the export so the snapshot is hashed. An order test covers all
+six runners.
+
+`run_disconnect.sh` was then run end to end in QUICK mode, its script hashed before and
+after: `run-disconnect-ordercheck-20261220-084553`, VALID 5 of 5, both cells 3 of 3
+requests disconnected, validity written before the export and the artifact record after
+it, 63 snapshot files recorded, no local value in any file. One limit on what that shows:
+this run's log slice contained nothing to redact, so it exercises the order and not the
+rewriting, which `run-queued-disconnect-pathcheck2` exercised. Three requests per cell: a
+mechanism check, not a measurement.
+
+`run_suite.sh` has not been run since the change. It is covered only by `bash -n` and the
+order test, so its next run is its end-to-end check.

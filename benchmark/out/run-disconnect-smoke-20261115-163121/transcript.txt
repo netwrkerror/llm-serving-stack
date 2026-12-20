@@ -1,0 +1,199 @@
+client-disconnect experiment | label=smoke | OLLAMA_NUM_PARALLEL=4
+host: x86_64 | ollama: ollama version is 0.32.5 | python: Python 3.12.4
+model=llama3.2:1b n=3 after=1.0s max_tokens=400 settle=10s
+run id: run-disconnect-smoke-20261115-163121
+output: <repo>/benchmark/out/run-disconnect-smoke-20261115-163121
+git HEAD: 6360a39
+QUICK mode: n=3, results are not publishable
+
+=== 1. Preserve whatever is already in Prometheus, then clear it ===
+  prometheus not up yet, nothing to preserve
+
+=== 2. Stop the menu-bar app and any running server ===
+  quit event ignored, terminating the app
+  no menu-bar app running
+
+=== 3. Launch ollama serve with OLLAMA_NUM_PARALLEL=4 ===
+
+=== 4. Confirm the server is the one we started ===
+43209 ollama serve
+
+=== 5. Confirm the setting reached the server ===
+  OLLAMA_NUM_PARALLEL:4  (from /tmp/ollama_p4.log)
+
+=== 6. Warm the model directly ===
+  ok
+
+=== 7. Bring the stack up ===
+ Image busybox:1.36 Pulling 
+ Image busybox:1.36 Pulled 
+ Image llm-serving-stack-gateway Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 632B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 258B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 0.9s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 78.64kB done
+#6 DONE 0.0s
+
+#7 [3/5] COPY requirements.txt .
+#7 CACHED
+
+#8 [2/5] WORKDIR /app
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [5/5] COPY . ./gateway/
+#10 DONE 0.0s
+
+#11 exporting to image
+#11 exporting layers done
+#11 writing image sha256:8518d92fd0b4e2e75892d34fa29874a12fe06c15ba38d2ac709322cf97be3c17 done
+#11 naming to docker.io/library/llm-serving-stack-gateway done
+#11 DONE 0.0s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ Image llm-serving-stack-gateway Built 
+ Network llm-serving-stack_stack Creating 
+ Network llm-serving-stack_stack Created 
+ Container llm-serving-stack-prometheus-1 Creating 
+ Container llm-serving-stack-loki-1 Creating 
+ Container llm-serving-stack-jaeger-init-1 Creating 
+ Container llm-serving-stack-grafana-1 Creating 
+ Container llm-serving-stack-jaeger-init-1 Created 
+ Container llm-serving-stack-jaeger-1 Creating 
+ Container llm-serving-stack-loki-1 Created 
+ Container llm-serving-stack-promtail-1 Creating 
+ Container llm-serving-stack-prometheus-1 Created 
+ Container llm-serving-stack-grafana-1 Created 
+ Container llm-serving-stack-jaeger-1 Created 
+ Container llm-serving-stack-gateway-1 Creating 
+ Container llm-serving-stack-promtail-1 Created 
+ Container llm-serving-stack-gateway-1 Created 
+ Container llm-serving-stack-grafana-1 Starting 
+ Container llm-serving-stack-loki-1 Starting 
+ Container llm-serving-stack-jaeger-init-1 Starting 
+ Container llm-serving-stack-prometheus-1 Starting 
+ Container llm-serving-stack-prometheus-1 Started 
+ Container llm-serving-stack-loki-1 Started 
+ Container llm-serving-stack-promtail-1 Starting 
+ Container llm-serving-stack-jaeger-init-1 Started 
+ Container llm-serving-stack-jaeger-init-1 Waiting 
+ Container llm-serving-stack-grafana-1 Started 
+ Container llm-serving-stack-promtail-1 Started 
+ Container llm-serving-stack-jaeger-init-1 Exited 
+ Container llm-serving-stack-jaeger-1 Starting 
+ Container llm-serving-stack-jaeger-1 Started 
+ Container llm-serving-stack-gateway-1 Starting 
+ Container llm-serving-stack-gateway-1 Started 
+ Container llm-serving-stack-gateway-1 Restarting 
+ Container llm-serving-stack-gateway-1 Started 
+  gateway restarted so in-process counters start from zero
+  {"status":"ok","backend":"http://host.docker.internal:11434","backend_kind":"ollama","queue_slots":4}
+
+=== 8. Warm-up through the gateway ===
+  ok
+
+=== 9.1  n=3 c=1 ===
+disconnect: n=3 c=1 after=1.0s max_tokens=400 label=smoke
+following /tmp/ollama_p4.log
+all 3 clients closed; watching the log for 10.0s more
+
+client disconnect | n=3 c=1 after=1.0s max_tokens=400
+model=llama3.2:1b | OLLAMA_NUM_PARALLEL=4 | label=smoke
+gateway=http://localhost:8000 | ollama log=/tmp/ollama_p4.log
+wall clock: 2026-11-15 16:32:14 MST
+
+ req  task  chunks  generated         src  after_close  cancel_lag_s  done_lag_s  status  full
+----------------------------------------------------------------------------------------------
+   0    18      38         39  ctx-prompt            1         0.051       0.051     200    no
+   1    60      32         33  ctx-prompt            1         0.050       0.050     200    no
+   2    96      33         34  ctx-prompt            1         0.060       0.111     200    no
+
+totals  (over the requests that really were cut off)
+  requests disconnected           3 of 3
+  chunks received by clients      103
+  tokens generated by Ollama      106   (3 task(s))
+  tokens generated after close    3
+  wasted fraction                 2.8% of generated tokens
+  ollama logged 'cancel task'     3 of 3
+  close -> cancel (s)             median 0.051 max 0.060
+  close -> ollama done (s)        median 0.051 max 0.111
+
+gateway gauges (polled from /metrics, finer than Prometheus' 5s scrape)
+  peak llm_active_requests        1
+  peak llm_queue_waiting_requests 0
+  final llm_active_requests       0
+
+prometheus llm_active_requests: 18 points, peak 1, last 0
+prometheus llm_queue_waiting_requests: 18 points, peak 0, last 0
+
+wrote <repo>/benchmark/out/run-disconnect-smoke-20261115-163121/c1/report.txt and records.json
+
+=== 9.4  n=3 c=4 ===
+disconnect: n=3 c=4 after=1.0s max_tokens=400 label=smoke
+following /tmp/ollama_p4.log
+all 3 clients closed; watching the log for 10.0s more
+
+client disconnect | n=3 c=4 after=1.0s max_tokens=400
+model=llama3.2:1b | OLLAMA_NUM_PARALLEL=4 | label=smoke
+gateway=http://localhost:8000 | ollama log=/tmp/ollama_p4.log
+wall clock: 2026-11-15 16:32:42 MST
+
+ req  task  chunks  generated         src  after_close  cancel_lag_s  done_lag_s  status  full
+----------------------------------------------------------------------------------------------
+   0   133       2          3  ctx-prompt            1         0.098       0.200     200    no
+   1   135      15         16  ctx-prompt            1         0.101       0.101     200    no
+   2   136      15         15  ctx-prompt            0         0.102       0.102     200    no
+
+totals  (over the requests that really were cut off)
+  requests disconnected           3 of 3
+  chunks received by clients      32
+  tokens generated by Ollama      34   (3 task(s))
+  tokens generated after close    2
+  wasted fraction                 5.9% of generated tokens
+  ollama logged 'cancel task'     3 of 3
+  close -> cancel (s)             median 0.101 max 0.102
+  close -> ollama done (s)        median 0.102 max 0.200
+
+gateway gauges (polled from /metrics, finer than Prometheus' 5s scrape)
+  peak llm_active_requests        3
+  peak llm_queue_waiting_requests 0
+  final llm_active_requests       0
+
+prometheus llm_active_requests: 24 points, peak 2, last 0
+prometheus llm_queue_waiting_requests: 24 points, peak 0, last 0
+
+wrote <repo>/benchmark/out/run-disconnect-smoke-20261115-163121/c4/report.txt and records.json
+
+=== 10. Save the slice of Ollama's log this run produced ===
+       133 lines -> <repo>/benchmark/out/run-disconnect-smoke-20261115-163121/ollama-log-slice.txt
+  cancel lines: 6
+
+=== 11. Export this run's Prometheus data ===
+ llm-serving-stack-prometheus-1 Copying llm-serving-stack-prometheus-1:/prometheus/snapshots/20261115T233242Z-2f88fef997659fa2 to <repo>/benchmark/out/run-disconnect-smoke-20261115-163121/prometheus-snapshot
+ llm-serving-stack-prometheus-1 Copied llm-serving-stack-prometheus-1:/prometheus/snapshots/20261115T233242Z-2f88fef997659fa2 to <repo>/benchmark/out/run-disconnect-smoke-20261115-163121/prometheus-snapshot
+  exported to <repo>/benchmark/out/run-disconnect-smoke-20261115-163121/prometheus-snapshot
+
+=== done: smoke ===
+run dir: <repo>/benchmark/out/run-disconnect-smoke-20261115-163121
+
+Headline numbers are in c1/report.txt and c4/report.txt, under 'totals'.
+Check every screenshot for your name, email, file paths and other browser tabs.

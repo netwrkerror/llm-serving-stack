@@ -1,0 +1,1203 @@
+{
+  "conditions": {
+    "requests": 10,
+    "concurrency": 4,
+    "after_s": 1.0,
+    "max_tokens": 400,
+    "model": "llama3.2:1b",
+    "label": "before-metal-rep4",
+    "ollama_num_parallel": "4",
+    "gateway": "http://localhost:8000",
+    "ollama_log": "/tmp/ollama_p4.log",
+    "started_wall": 1794789397.2417548,
+    "ended_wall": 1794789425.95778
+  },
+  "requests": [
+    {
+      "index": 0,
+      "pad_words": 0,
+      "chunks": 79,
+      "content_chars": 454,
+      "started_at": 1242962.416762333,
+      "first_chunk_at": 1242962.635499666,
+      "closed_at": 1242963.651550666,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1558,
+      "ollama_generated": 80,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242963.676381,
+      "ollama_cancelled_at": 1242963.676381,
+      "tokens_after_close": 1,
+      "after_close_s": 0.024830334121361375
+    },
+    {
+      "index": 1,
+      "pad_words": 3,
+      "chunks": 78,
+      "content_chars": 442,
+      "started_at": 1242962.4236455,
+      "first_chunk_at": 1242962.639647583,
+      "closed_at": 1242963.65936575,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1560,
+      "ollama_generated": 81,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242963.726802083,
+      "ollama_cancelled_at": 1242963.676381,
+      "tokens_after_close": 3,
+      "after_close_s": 0.06743633304722607
+    },
+    {
+      "index": 2,
+      "pad_words": 6,
+      "chunks": 79,
+      "content_chars": 487,
+      "started_at": 1242962.430366541,
+      "first_chunk_at": 1242962.635197583,
+      "closed_at": 1242963.636366083,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1557,
+      "ollama_generated": 80,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242963.676381,
+      "ollama_cancelled_at": 1242963.676381,
+      "tokens_after_close": 1,
+      "after_close_s": 0.04001491703093052
+    },
+    {
+      "index": 3,
+      "pad_words": 9,
+      "chunks": 79,
+      "content_chars": 472,
+      "started_at": 1242962.436953416,
+      "first_chunk_at": 1242962.635571791,
+      "closed_at": 1242963.636163291,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1556,
+      "ollama_generated": 82,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242963.726802083,
+      "ollama_cancelled_at": 1242963.726802083,
+      "tokens_after_close": 3,
+      "after_close_s": 0.09063879190944135
+    },
+    {
+      "index": 4,
+      "pad_words": 12,
+      "chunks": 75,
+      "content_chars": 434,
+      "started_at": 1242963.643589791,
+      "first_chunk_at": 1242963.874204916,
+      "closed_at": 1242964.875129,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1648,
+      "ollama_generated": 76,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242964.8898835,
+      "ollama_cancelled_at": 1242964.8898835,
+      "tokens_after_close": 1,
+      "after_close_s": 0.014754500007256866
+    },
+    {
+      "index": 5,
+      "pad_words": 15,
+      "chunks": 75,
+      "content_chars": 391,
+      "started_at": 1242963.650661041,
+      "first_chunk_at": 1242963.874072166,
+      "closed_at": 1242964.874945541,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1647,
+      "ollama_generated": 76,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242964.8898835,
+      "ollama_cancelled_at": 1242964.8898835,
+      "tokens_after_close": 1,
+      "after_close_s": 0.014937959145754576
+    },
+    {
+      "index": 6,
+      "pad_words": 18,
+      "chunks": 75,
+      "content_chars": 443,
+      "started_at": 1242963.658279875,
+      "first_chunk_at": 1242963.874266666,
+      "closed_at": 1242964.875294541,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1649,
+      "ollama_generated": 77,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242964.941024583,
+      "ollama_cancelled_at": 1242964.8898835,
+      "tokens_after_close": 2,
+      "after_close_s": 0.06573004205711186
+    },
+    {
+      "index": 7,
+      "pad_words": 21,
+      "chunks": 75,
+      "content_chars": 444,
+      "started_at": 1242963.666048666,
+      "first_chunk_at": 1242963.874320125,
+      "closed_at": 1242964.875457416,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1650,
+      "ollama_generated": 79,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242964.941024583,
+      "ollama_cancelled_at": 1242964.941024583,
+      "tokens_after_close": 4,
+      "after_close_s": 0.0655671670101583
+    },
+    {
+      "index": 8,
+      "pad_words": 24,
+      "chunks": 98,
+      "content_chars": 527,
+      "started_at": 1242964.882155208,
+      "first_chunk_at": 1242965.06595275,
+      "closed_at": 1242966.0660845,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1735,
+      "ollama_generated": 98,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242966.105946208,
+      "ollama_cancelled_at": 1242966.105946208,
+      "tokens_after_close": 0,
+      "after_close_s": 0.03986170794814825
+    },
+    {
+      "index": 9,
+      "pad_words": 27,
+      "chunks": 98,
+      "content_chars": 583,
+      "started_at": 1242964.889221625,
+      "first_chunk_at": 1242965.066041625,
+      "closed_at": 1242966.066555583,
+      "status": 200,
+      "error": null,
+      "completed": false,
+      "matched_task": 1736,
+      "ollama_generated": 99,
+      "ollama_token_source": "ctx-prompt",
+      "ollama_released_at": 1242966.105946208,
+      "ollama_cancelled_at": 1242966.105946208,
+      "tokens_after_close": 1,
+      "after_close_s": 0.03939062496647239
+    }
+  ],
+  "ollama_tasks": [
+    {
+      "task": 1556,
+      "prompt_tokens": 54,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 136,
+      "launched_at": 1242962.614654583,
+      "released_at": 1242963.726802083,
+      "cancelled_at": 1242963.726802083
+    },
+    {
+      "task": 1557,
+      "prompt_tokens": 51,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 131,
+      "launched_at": 1242962.614654583,
+      "released_at": 1242963.676381,
+      "cancelled_at": 1242963.676381
+    },
+    {
+      "task": 1558,
+      "prompt_tokens": 45,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 125,
+      "launched_at": 1242962.614654583,
+      "released_at": 1242963.676381,
+      "cancelled_at": 1242963.676381
+    },
+    {
+      "task": 1560,
+      "prompt_tokens": 48,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 129,
+      "launched_at": 1242962.665132916,
+      "released_at": 1242963.726802083,
+      "cancelled_at": 1242963.676381
+    },
+    {
+      "task": 1647,
+      "prompt_tokens": 60,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 136,
+      "launched_at": 1242963.87932,
+      "released_at": 1242964.8898835,
+      "cancelled_at": 1242964.8898835
+    },
+    {
+      "task": 1648,
+      "prompt_tokens": 57,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 133,
+      "launched_at": 1242963.87932,
+      "released_at": 1242964.8898835,
+      "cancelled_at": 1242964.8898835
+    },
+    {
+      "task": 1649,
+      "prompt_tokens": 63,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 140,
+      "launched_at": 1242963.87932,
+      "released_at": 1242964.941024583,
+      "cancelled_at": 1242964.8898835
+    },
+    {
+      "task": 1650,
+      "prompt_tokens": 66,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 145,
+      "launched_at": 1242963.87932,
+      "released_at": 1242964.941024583,
+      "cancelled_at": 1242964.941024583
+    },
+    {
+      "task": 1735,
+      "prompt_tokens": 69,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 167,
+      "launched_at": 1242965.092886833,
+      "released_at": 1242966.105946208,
+      "cancelled_at": 1242966.105946208
+    },
+    {
+      "task": 1736,
+      "prompt_tokens": 72,
+      "eval_tokens": null,
+      "eval_ms": null,
+      "context_tokens": 171,
+      "launched_at": 1242965.092886833,
+      "released_at": 1242966.105946208,
+      "cancelled_at": 1242966.105946208
+    }
+  ],
+  "gauge_samples": [
+    {
+      "at": 1242962.392589833,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242962.6973905,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242962.951797041,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242963.205748166,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242963.460408541,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242963.716066416,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242963.969757333,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242964.227228583,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242964.48142725,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242964.736033333,
+      "llm_active_requests": 4.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242964.990344291,
+      "llm_active_requests": 2.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242965.244560791,
+      "llm_active_requests": 2.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242965.497730666,
+      "llm_active_requests": 2.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242965.751005333,
+      "llm_active_requests": 2.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242966.004206708,
+      "llm_active_requests": 2.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242966.25851925,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242966.513557541,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242966.771229791,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242967.028386,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242967.2841855,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242967.539688833,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242967.795511208,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242968.050701583,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242968.306314708,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242968.561583708,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242968.81802825,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242969.075587208,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242969.331035375,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242969.587666916,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242969.843963083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242970.100590583,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242970.357479666,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242970.615545791,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242970.871305458,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242971.127434083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242971.383470833,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242971.63968625,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242971.896912,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242972.154074666,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242972.411271625,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242972.667365,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242972.923643583,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242973.179593083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242973.436091333,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242973.694429625,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242973.949490583,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242974.206471875,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242974.463621083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242974.719828375,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242974.976218041,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242975.232626166,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242975.489719583,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242975.746297125,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242976.003483916,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242976.2569485,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242976.513704958,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242976.770635791,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242977.027201333,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242977.282966333,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242977.539506333,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242977.796405,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242978.052368375,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242978.307355791,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242978.563887666,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242978.820238,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242979.076320958,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242979.332791083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242979.588913083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242979.845226541,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242980.101071958,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242980.357695083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242980.612773208,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242980.868172833,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242981.125257916,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242981.382031416,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242981.638857833,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242981.896575416,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242982.153863,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242982.4105705,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242982.667343375,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242982.922759583,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242983.178961625,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242983.436233416,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242983.692576916,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242983.948564458,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242984.205229916,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242984.461087166,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242984.717711916,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242984.972827916,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242985.228749416,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242985.485284541,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242985.742355,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242985.999218416,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242986.255469,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242986.511071333,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242986.768851875,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242987.025476041,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242987.281289541,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242987.536668416,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242987.79355975,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242988.049927208,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242988.306471125,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242988.562249583,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242988.817865416,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242989.073685875,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242989.329681208,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242989.587768166,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242989.843547791,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242990.10030275,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242990.354939041,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242990.610726541,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    },
+    {
+      "at": 1242990.868617083,
+      "llm_active_requests": 0.0,
+      "llm_queue_waiting_requests": 0.0
+    }
+  ],
+  "prometheus": {
+    "start": 1794789392.2417548,
+    "end": 1794789431.95778,
+    "step": "1s",
+    "series": {
+      "llm_active_requests": [
+        [
+          1794789392.242,
+          "0"
+        ],
+        [
+          1794789393.242,
+          "0"
+        ],
+        [
+          1794789394.242,
+          "0"
+        ],
+        [
+          1794789395.242,
+          "0"
+        ],
+        [
+          1794789396.242,
+          "0"
+        ],
+        [
+          1794789397.242,
+          "0"
+        ],
+        [
+          1794789398.242,
+          "0"
+        ],
+        [
+          1794789399.242,
+          "0"
+        ],
+        [
+          1794789400.242,
+          "0"
+        ],
+        [
+          1794789401.242,
+          "0"
+        ],
+        [
+          1794789402.242,
+          "0"
+        ],
+        [
+          1794789403.242,
+          "0"
+        ],
+        [
+          1794789404.242,
+          "0"
+        ],
+        [
+          1794789405.242,
+          "0"
+        ],
+        [
+          1794789406.242,
+          "0"
+        ],
+        [
+          1794789407.242,
+          "0"
+        ],
+        [
+          1794789408.242,
+          "0"
+        ],
+        [
+          1794789409.242,
+          "0"
+        ],
+        [
+          1794789410.242,
+          "0"
+        ],
+        [
+          1794789411.242,
+          "0"
+        ],
+        [
+          1794789412.242,
+          "0"
+        ],
+        [
+          1794789413.242,
+          "0"
+        ],
+        [
+          1794789414.242,
+          "0"
+        ],
+        [
+          1794789415.242,
+          "0"
+        ],
+        [
+          1794789416.242,
+          "0"
+        ],
+        [
+          1794789417.242,
+          "0"
+        ],
+        [
+          1794789418.242,
+          "0"
+        ],
+        [
+          1794789419.242,
+          "0"
+        ],
+        [
+          1794789420.242,
+          "0"
+        ],
+        [
+          1794789421.242,
+          "0"
+        ],
+        [
+          1794789422.242,
+          "0"
+        ],
+        [
+          1794789423.242,
+          "0"
+        ],
+        [
+          1794789424.242,
+          "0"
+        ],
+        [
+          1794789425.242,
+          "0"
+        ],
+        [
+          1794789426.242,
+          "0"
+        ],
+        [
+          1794789427.242,
+          "0"
+        ],
+        [
+          1794789428.242,
+          "0"
+        ],
+        [
+          1794789429.242,
+          "0"
+        ],
+        [
+          1794789430.242,
+          "0"
+        ],
+        [
+          1794789431.242,
+          "0"
+        ]
+      ],
+      "llm_queue_waiting_requests": [
+        [
+          1794789392.242,
+          "0"
+        ],
+        [
+          1794789393.242,
+          "0"
+        ],
+        [
+          1794789394.242,
+          "0"
+        ],
+        [
+          1794789395.242,
+          "0"
+        ],
+        [
+          1794789396.242,
+          "0"
+        ],
+        [
+          1794789397.242,
+          "0"
+        ],
+        [
+          1794789398.242,
+          "0"
+        ],
+        [
+          1794789399.242,
+          "0"
+        ],
+        [
+          1794789400.242,
+          "0"
+        ],
+        [
+          1794789401.242,
+          "0"
+        ],
+        [
+          1794789402.242,
+          "0"
+        ],
+        [
+          1794789403.242,
+          "0"
+        ],
+        [
+          1794789404.242,
+          "0"
+        ],
+        [
+          1794789405.242,
+          "0"
+        ],
+        [
+          1794789406.242,
+          "0"
+        ],
+        [
+          1794789407.242,
+          "0"
+        ],
+        [
+          1794789408.242,
+          "0"
+        ],
+        [
+          1794789409.242,
+          "0"
+        ],
+        [
+          1794789410.242,
+          "0"
+        ],
+        [
+          1794789411.242,
+          "0"
+        ],
+        [
+          1794789412.242,
+          "0"
+        ],
+        [
+          1794789413.242,
+          "0"
+        ],
+        [
+          1794789414.242,
+          "0"
+        ],
+        [
+          1794789415.242,
+          "0"
+        ],
+        [
+          1794789416.242,
+          "0"
+        ],
+        [
+          1794789417.242,
+          "0"
+        ],
+        [
+          1794789418.242,
+          "0"
+        ],
+        [
+          1794789419.242,
+          "0"
+        ],
+        [
+          1794789420.242,
+          "0"
+        ],
+        [
+          1794789421.242,
+          "0"
+        ],
+        [
+          1794789422.242,
+          "0"
+        ],
+        [
+          1794789423.242,
+          "0"
+        ],
+        [
+          1794789424.242,
+          "0"
+        ],
+        [
+          1794789425.242,
+          "0"
+        ],
+        [
+          1794789426.242,
+          "0"
+        ],
+        [
+          1794789427.242,
+          "0"
+        ],
+        [
+          1794789428.242,
+          "0"
+        ],
+        [
+          1794789429.242,
+          "0"
+        ],
+        [
+          1794789430.242,
+          "0"
+        ],
+        [
+          1794789431.242,
+          "0"
+        ]
+      ]
+    }
+  },
+  "warnings": []
+}

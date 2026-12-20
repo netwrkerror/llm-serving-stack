@@ -1,0 +1,21 @@
+replay of run-eval-1bad7ca-20261116-174250 against eval/prompts.jsonl as currently committed
+
+  prompt    tier        then   now  author   note
+  ------------------------------------------------------------
+  code-02   fast        pass  FAIL    FAIL   now agrees with the author
+  code-06   fast        pass  FAIL    pass   DISAGREES with the author
+  code-08   fast        FAIL  pass    pass   now agrees with the author
+  code-04   balanced    FAIL  pass    pass   now agrees with the author
+  code-06   balanced    pass  FAIL    pass   DISAGREES with the author
+  code-08   balanced    FAIL  pass    pass   now agrees with the author
+
+  cells whose mechanical result changed: 6
+  of those, now agreeing with the author's grade: 4
+  now disagreeing: 2
+
+  A disagreement is not automatically a bug in the new check. It can also
+  be a check that is now stricter than the hand grade on purpose; RESULTS
+  says which, per cell. This script only reports.
+
+  v1's reported numbers are unchanged by this. The run directory is not
+  modified; this output is written beside it as replay.txt.

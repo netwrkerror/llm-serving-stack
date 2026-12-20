@@ -1,0 +1,28 @@
+
+fallback load | n=6 c=4 max_tokens=120 label=control
+wall 4.26s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.05    ollama      fast     200    0.737    1.31   69              
+   1     0.07    ollama      fast     200    2.120    2.75   69              
+   2     0.07    ollama      fast     200    0.216    0.70   78              
+   3     0.07    ollama      fast     200    1.302    2.11   81              
+   4     0.78    ollama      fast     200    2.056    2.75   73              
+   5     1.36    ollama      fast     200    2.181    2.90   79              
+
+summary
+  requests                6
+  succeeded               6
+  failed                  0
+  served by primary       6 (ollama)
+  fell back               0
+  p50 e2e, normal         2.429s
+  p50 e2e, fell back      -
+  p50 ttft, normal        1.679s
+  p50 ttft, fell back     -
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none
+wrote <repo>/benchmark/out/run-first-byte-budget-smoke-20261125-164356/control/report.txt and samples.json

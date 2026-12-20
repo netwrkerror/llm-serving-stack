@@ -1,0 +1,4 @@
+services:
+  gateway:
+    environment:
+      GATEWAY_MAX_CONCURRENT_REQUESTS: "1"

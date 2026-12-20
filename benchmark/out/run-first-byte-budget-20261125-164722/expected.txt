@@ -1,0 +1,10 @@
+primary Ollama on Metal	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/ollama-primary.log	library=Metal	1
+secondary Ollama on Metal	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/ollama-secondary.log	library=Metal	1
+neither server on a CPU build	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/ollama-primary.log	library=cpu	0
+nor the secondary	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/ollama-secondary.log	library=cpu	0
+the primary really had one slot	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/ollama-primary.log	OLLAMA_NUM_PARALLEL:1	1
+the control arm ran with NO budget	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/transcript.txt	control arm budget: unset	1
+the budget arm ran with the budget set	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/transcript.txt	budget arm budget: 1.0s	1
+the control arm logged first-byte waits	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/control-gateway.log	first_byte_ms	24
+both arms produced a report	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/control/report.txt	requests  *24	1
+the counterfactual was computed	<repo>/benchmark/out/run-first-byte-budget-20261125-164722/budget-analysis.txt	would have succeeded	1

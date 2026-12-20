@@ -1,0 +1,29 @@
+client-disconnect experiment | label=after | OLLAMA_NUM_PARALLEL=4
+host: x86_64 | ollama: ollama version is 0.32.5 | python: Python 3.12.4
+model=llama3.2:1b n=10 after=1.0s max_tokens=400 settle=25s
+run id: run-disconnect-after-20261115-170957
+output: <repo>/benchmark/out/run-disconnect-after-20261115-170957
+git HEAD: 6360a39
+
+=== 1. Preserve whatever is already in Prometheus, then clear it ===
+  existing series already archived by run-disconnect-before-20261115-163332, clearing only
+  cleared llm_* series for a fresh dashboard
+
+=== 2. Stop the menu-bar app and any running server ===
+  no menu-bar app running
+
+=== 3. Launch ollama serve with OLLAMA_NUM_PARALLEL=4 ===
+
+=== 4. Confirm the server is the one we started ===
+53082 ollama serve
+
+=== 5. Confirm the setting reached the server ===
+  OLLAMA_NUM_PARALLEL:4  (from /tmp/ollama_p4.log)
+
+=== 6. Warm the model directly ===
+  ok
+
+=== 7. Refuse to run if a stray server owns the gateway port ===
+com.docke 38181 <user>  140u  IPv6 0xd5aa84a0b5e5fdfe      0t0  TCP *:8000 (LISTEN)
+ABORT: something other than the compose gateway is listening on :8000 (above).
+  Stop it and re-run — otherwise it is undefined which server this measures.

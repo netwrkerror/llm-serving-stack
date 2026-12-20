@@ -1,0 +1,90 @@
+{
+  "conditions": {
+    "requests": 6,
+    "concurrency": 4,
+    "max_tokens": 120,
+    "model": "llama3.2:1b",
+    "kill_after": 0.0,
+    "kill_port": 11434,
+    "killed_at": null,
+    "kill_note": "not scheduled",
+    "kill_pid": null,
+    "wall": 3.5053412499837577,
+    "label": "budget",
+    "wall_clock": "2026-11-25T16:46:00-0700"
+  },
+  "samples": [
+    {
+      "index": 0,
+      "started_at": 0.040447084000334144,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 0.23075699992477894,
+      "e2e": 0.6669317078776658,
+      "tokens": 74,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 1,
+      "started_at": 0.06449937494471669,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.4789877091534436,
+      "e2e": 2.9758492500986904,
+      "tokens": 79,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 2,
+      "started_at": 0.06486558401957154,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 0.6527654170058668,
+      "e2e": 1.1616414168383926,
+      "tokens": 82,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 3,
+      "started_at": 0.0651168751064688,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.4251772910356522,
+      "e2e": 3.0106054998468608,
+      "tokens": 82,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 4,
+      "started_at": 0.7074219170026481,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 0.5294668329879642,
+      "e2e": 2.094946999801323,
+      "tokens": 86,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 5,
+      "started_at": 1.2265375840943307,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.4943444170057774,
+      "e2e": 2.2786044168751687,
+      "tokens": 73,
+      "error": null,
+      "spans_kill": false
+    }
+  ]
+}

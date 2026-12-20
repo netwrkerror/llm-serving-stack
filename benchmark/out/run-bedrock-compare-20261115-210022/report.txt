@@ -1,0 +1,16 @@
+bedrock vs local | n=10 c=1 max_tokens=120
+prompt set: 10 fixed prompts, same for every cell
+wall clock: 2026-11-15 21:00:29 MST  (Bedrock latency varies by region and hour)
+region: (from credential chain)
+
+cell             backend   model                                n  ttft_p50_s  e2e_p50_s  tok_p50   usage
+---------------------------------------------------------------------------------------------------------
+bedrock-direct   bedrock                                        -     not run          -        -       -
+bedrock-gateway  bedrock                                        -     not run          -        -       -
+local-gateway    ollama    llama3.2:1b                         10       0.202      0.663       58     yes
+
+reported token usage (for cost; never estimated)
+  local-gateway     prompt=346     completion=584     requests=10  (reported)
+
+not run: bedrock-direct — --bedrock-model not given; no model id is assumed
+not run: bedrock-gateway — --bedrock-model not given; no model id is assumed

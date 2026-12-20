@@ -1,0 +1,48 @@
+  killed primary on :11434 at +4.16s (pid=31393, killed)
+
+fallback load | n=24 c=4 max_tokens=400 label=rep1
+wall 7.17s | kill scheduled at +4.0s | actually killed at +4.16s (killed)
+kill landed mid-run: yes
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.05    ollama      fast     200    0.238    0.88   75              
+   1     0.08    ollama      fast     200    0.240    0.93   84              
+   2     0.08    ollama      fast     200    0.240    0.90   80              
+   3     0.08    ollama      fast     200    0.239    0.91   81              
+   4     0.94    ollama      fast     200    0.175    0.92   77              
+   5     0.98    ollama      fast     200    0.179    0.97   78              
+   6     0.99    ollama      fast     200    0.179    1.03   82              
+   7     1.01    ollama      fast     200    0.174    0.88   70              
+   8     1.85    ollama      fast     200    0.350    1.44   81              
+   9     1.89    ollama      fast     200    0.344    1.52   90              
+  10     1.96    ollama      fast     200    0.311    1.43   83              
+  11     2.02    ollama      fast     200    0.278    1.33   77              
+  12     3.30    ollama      fast     200    0.192    0.87   47         yes  in-band: {'message': 'peer closed connection without sending complete message body (incomplete chunked read)', 'type': 'upstream_error', 'param': Non
+  13     3.35    ollama      fast     200    0.255    0.82   35         yes  in-band: {'message': 'peer closed connection without sending complete message body (incomplete chunked read)', 'type': 'upstream_error', 'param': Non
+  14     3.38    ollama      fast     200    0.304    0.79   30         yes  in-band: {'message': 'peer closed connection without sending complete message body (incomplete chunked read)', 'type': 'upstream_error', 'param': Non
+  15     3.42    ollama      fast     200    0.344    0.76   26         yes  in-band: {'message': 'peer closed connection without sending complete message body (incomplete chunked read)', 'type': 'upstream_error', 'param': Non
+  16     4.17    openai      fast     200    0.295    1.21   64              
+  17     4.17    openai      fast     200    0.293    1.44   80              
+  18     4.17    openai      fast     200    0.401    1.51   82              
+  19     4.17    openai      fast     200    0.292    1.39   78              
+  20     5.38    openai      fast     200    0.183    1.51   81              
+  21     5.56    openai      fast     200    0.314    1.61   93              
+  22     5.61    openai      fast     200    0.320    1.55   89              
+  23     5.69    openai      fast     200    0.319    1.33   71              
+
+summary
+  requests                24
+  succeeded               20
+  failed                  4
+  served by primary       12 (ollama)
+  fell back               8
+  fallback backends       openai
+  p50 e2e, normal         0.953s
+  p50 e2e, fell back      1.474s
+  p50 ttft, normal        0.239s
+  p50 ttft, fell back     0.304s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): [12, 13, 14, 15]
+wrote <repo>/benchmark/out/run-fallback-20261116-173336/rep1/report.txt and samples.json

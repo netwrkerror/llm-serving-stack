@@ -1,0 +1,25 @@
+fallback load | n=4 c=4 max_tokens=120 label=nobudget
+wall 62.82s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.04    openai      fast     200   62.223   62.78   86              
+   1     0.07    openai      fast     200   15.228   15.74   76              
+   2     0.07    openai      fast     200   46.572   47.02   69              
+   3     0.07    openai      fast     200   30.943   31.39   70              
+
+summary
+  requests                4
+  succeeded               4
+  failed                  0
+  served by primary       0 (ollama)
+  fell back               4
+  fallback backends       openai
+  p50 e2e, normal         -
+  p50 e2e, fell back      39.204s
+  p50 ttft, normal        -
+  p50 ttft, fell back     38.757s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none

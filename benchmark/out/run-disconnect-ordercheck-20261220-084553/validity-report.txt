@@ -1,0 +1,5 @@
+ok      Ollama on Metal, not a CPU fallback  (2 match(es))
+ok      Ollama NOT on a CPU-only build  (absent, as required)
+ok      OLLAMA_NUM_PARALLEL reached the server  (1 match(es))
+ok      the shell was not running translated  (1 match(es))
+ok      both cells produced a report  (1 match(es))

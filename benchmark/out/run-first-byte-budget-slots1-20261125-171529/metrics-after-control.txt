@@ -1,0 +1,2 @@
+llm_requests_total{model="llama3.2:1b",status="success",stream="false"} 1.0
+llm_requests_total{model="llama3.2:1b",status="success",stream="true"} 24.0

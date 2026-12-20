@@ -1,0 +1,118 @@
+queued disconnect | arms=disconnect pairs=3 control=3 | OLLAMA_NUM_PARALLEL=1 slots=1
+log poll=10ms | gc_interval=0s | diag_stuck=0s | gc_saveall=false
+host: arm64 | Apple M5 Pro
+ollama: ollama version is 0.32.5 | python: Python 3.12.4
+run id: run-queued-disconnect-validitysmoke2-20261124-183252
+git HEAD: 522cc02
+QUICK mode: pairs=3, results are not publishable
+
+=== 1. Rosetta guard ===
+  shell arch: arm64
+
+=== 2. Stop the menu-bar app and any running server ===
+  clear
+
+=== 3. Launch ollama serve with OLLAMA_NUM_PARALLEL=1 ===
+
+=== 4. Confirm the setting reached the server, and that it is on Metal ===
+  OLLAMA_NUM_PARALLEL:1
+  library=Metal
+
+=== 5. Warm the model ===
+  ok
+
+=== 6. Refuse to run if a stray server owns the gateway port ===
+  :8000 is free or owned by docker
+
+=== 7. Bring the stack up with ONE gateway slot ===
+ Container llm-serving-stack-gateway-1 Starting 
+ Container llm-serving-stack-gateway-1 Started 
+ Container llm-serving-stack-gateway-1 Restarting 
+ Container llm-serving-stack-gateway-1 Started 
+  {"status":"ok","now_ms":1795570389611.8525,"backend":"http://host.docker.internal:11434","backend_kind":"ollama","backends":{"ollama":true},"tiers":{"fast":"ollama:llama3.2:1b","balanced":"ollama:llama3.2:1b","powerful":"ollama:llama3.2:1b"},"queue_slots":1}
+
+=== 8. Warm-up through the gateway ===
+  ok
+
+=== 9. Run 3 pairs per arm ===
+  disconnect pair 0: A chunks=1 B status=200
+  disconnect pair 1: A chunks=1 B status=200
+  disconnect pair 2: A chunks=1 B status=200
+
+queued disconnect | arms=disconnect | disconnect pairs=3 | control pairs=3 | max_tokens A=400 B=32
+gateway slots=1, OLLAMA_NUM_PARALLEL=1 (B must queue behind A)
+wall clock: 2026-11-24 18:33:21 MST
+ollama log poll: 10 ms  (a cancel stamp trails Ollama's own write by up to one interval)
+clock offset probe: {'usable': True, 'samples': 25, 'offset_ms_best': -0.301, 'uncertainty_ms': 1.321, 'offset_ms_median': 0.091, 'offset_spread_ms': 14.794, 'rtt_min_ms': 2.642, 'method': 'NTP-style bracket via /health now_ms'}
+
+ORDERING per disconnect pair  (2,3,5 gateway clock | 4 host clock)
+ pair  A task   2 finally   3 aclose   5 B admit   4 cancel  B wait ms  B unattr
+--------------------------------------------------------------------------------
+    0      18         0.0       +0.0        +2.1      +10.3       59.1       1.2
+    1      66         0.0       +0.0        +2.8       +7.2       61.3       1.2
+    2     115         0.0       +0.0        +2.6      +11.5       62.5       1.2
+
+SUMMARY
+  disconnect pairs usable        3/3
+  control pairs usable           0/3
+  LATE pairs (slot held >10 s)   0/3  <-- none
+  slot held, max (ms)            62.5
+  slot-held distribution
+    <200 ms (normal)       3  ###
+    200 ms - 2 s           0  
+    2 - 10 s               0  
+    >10 s (the fault)      0  
+    every pair (ms): 59 61 63
+  pairs with both stamps         3
+  B admitted BEFORE A cancelled  3/3
+  gap B_admit - A_cancel (ms)    p50 -8.2  min -8.9  max -4.4
+  CROSS-CLOCK. offset -0.301 ms, uncertainty +/-1.321 ms,
+  plus up to 10 ms of log-poll lag on the cancel stamp,
+  which biases the cancel stamp LATE and so makes B look earlier than it was.
+  |p50 gap| 8.2 ms < poll 10 ms -> ORDERING NOT RESOLVED.
+  The clock-independent check below is what answers the question.
+  gaps larger than the offset uncertainty: 3/3  <- only these are individually resolvable
+  aclose() duration (ms)         p50 0.001  max 0.003
+  finally -> B admitted (ms)     p50 2.6  max 2.8  (same clock, reliable)
+
+THE CLOCK-INDEPENDENT CHECK — B's ollama.unattributed_ms
+  Ollama's own accounting of time B spent waiting inside Ollama.
+  disconnect  n=3   p50 1.2 ms   min 1.2   max 1.2
+  control     no values
+
+B's gateway queue wait
+  disconnect  n=3   p50 61.3 ms   max 62.5
+
+LATE FINALIZATION: 0 disconnect pair(s) with no request_cancelled
+
+wrote <repo>/benchmark/out/run-queued-disconnect-validitysmoke2-20261124-183252/report.txt and pairs.json
+
+=== 10. Preserve the logs ===
+  gateway.log        96 lines
+  ollama.log        401 lines
+  cancel lines: 3
+  slot_acquired lines: 7
+  stuck_stream lines:  0
+  gc_collected lines:  0
+
+=== 11. Export this run's Prometheus data ===
+ llm-serving-stack-prometheus-1 Copying llm-serving-stack-prometheus-1:/prometheus/snapshots/20261125T013323Z-7c354f0ad309d455 to <repo>/benchmark/out/run-queued-disconnect-validitysmoke2-20261124-183252/prometheus-snapshot
+ llm-serving-stack-prometheus-1 Copied llm-serving-stack-prometheus-1:/prometheus/snapshots/20261125T013323Z-7c354f0ad309d455 to <repo>/benchmark/out/run-queued-disconnect-validitysmoke2-20261124-183252/prometheus-snapshot
+  exported
+
+=== 12. Restore the default stack ===
+ Container llm-serving-stack-gateway-1 Started 
+  gateway back to shipped config, Ollama back to NUM_PARALLEL=4
+
+=== done ===
+run dir: <repo>/benchmark/out/run-queued-disconnect-validitysmoke2-20261124-183252
+
+=== run validity: 7 expectation(s), 0 failed ===
+ok      Ollama on Metal, not a CPU fallback  (2 match(es))
+ok      Ollama NOT on a CPU-only build  (absent, as required)
+ok      OLLAMA_NUM_PARALLEL reached the server  (1 match(es))
+ok      gateway came up with one queue slot  (1 match(es))
+ok      the clock offset was measurable  (1 match(es))
+ok      every disconnect pair ran  (1 match(es))
+ok      the gateway log carries req_ids  (24 match(es))
+  -> VALID

@@ -1,0 +1,27 @@
+
+fallback load | n=4 c=4 max_tokens=120 label=nobudget
+wall 16.45s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.07    openai      fast     200   15.301   16.37   84              
+   1     0.09    openai      fast     200   15.274   16.26   76              
+   2     0.09    openai      fast     200   15.273   16.36   85              
+   3     0.09    openai      fast     200   15.243   16.23   75              
+
+summary
+  requests                4
+  succeeded               4
+  failed                  0
+  served by primary       0 (ollama)
+  fell back               4
+  fallback backends       openai
+  p50 e2e, normal         -
+  p50 e2e, fell back      16.309s
+  p50 ttft, normal        -
+  p50 ttft, fell back     15.273s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none
+wrote <repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/nobudget/report.txt and samples.json

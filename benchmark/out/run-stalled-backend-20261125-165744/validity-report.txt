@@ -1,0 +1,8 @@
+ok      the secondary was on Metal  (2 match(es))
+ok      the secondary was not CPU-only  (absent, as required)
+ok      the stall server accepted requests  (53 match(es))
+ok      it stalled rather than answering  (53 match(es))
+ok      the nobudget arm ran with no budget  (1 match(es))
+ok      the budget arm ran with the budget set  (2 match(es))
+ok      every budget-arm request fell back  (2 match(es))
+ok      and none of them failed  (3 match(es))

@@ -1,0 +1,103 @@
+queued disconnect | pairs=3 per arm | OLLAMA_NUM_PARALLEL=1 slots=1
+host: arm64 | Apple M5 Pro
+ollama: Warning: could not connect to a running Ollama instanceWarning: client version is 0.32.5 | python: Python 3.12.4
+run id: run-queued-disconnect-20261122-202227
+git HEAD: ec9be34
+QUICK mode: pairs=3, results are not publishable
+
+=== 1. Rosetta guard ===
+  shell arch: arm64
+
+=== 2. Stop the menu-bar app and any running server ===
+  clear
+
+=== 3. Launch ollama serve with OLLAMA_NUM_PARALLEL=1 ===
+
+=== 4. Confirm the setting reached the server, and that it is on Metal ===
+  OLLAMA_NUM_PARALLEL:1
+  library=Metal
+
+=== 5. Warm the model ===
+  ok
+
+=== 6. Refuse to run if a stray server owns the gateway port ===
+  :8000 is free or owned by docker
+
+=== 7. Bring the stack up with ONE gateway slot ===
+ Container llm-serving-stack-gateway-1 Starting 
+ Container llm-serving-stack-gateway-1 Started 
+ Container llm-serving-stack-gateway-1 Restarting 
+ Container llm-serving-stack-gateway-1 Started 
+  {"status":"ok","now_ms":1795404167080.731,"backend":"http://host.docker.internal:11434","backend_kind":"ollama","backends":{"ollama":true},"tiers":{"fast":"ollama:llama3.2:1b","balanced":"ollama:llama3.2:1b","powerful":"ollama:llama3.2:1b"},"queue_slots":1}
+
+=== 8. Warm-up through the gateway ===
+  ok
+
+=== 9. Run 3 pairs per arm ===
+  disconnect pair 0: A chunks=1 B status=200
+  disconnect pair 1: A chunks=1 B status=200
+  disconnect pair 2: A chunks=1 B status=200
+  control pair 0: A chunks=400 B status=200
+  control pair 1: A chunks=400 B status=200
+  control pair 2: A chunks=400 B status=200
+
+queued disconnect | pairs=3 per arm | max_tokens A=400 B=32
+gateway slots=1, OLLAMA_NUM_PARALLEL=1 (B must queue behind A)
+wall clock: 2026-11-22 20:24:56 MST
+ollama log poll: 10 ms  (a cancel stamp trails Ollama's own write by up to one interval)
+clock offset probe: {'usable': True, 'samples': 25, 'offset_ms_best': -28.293, 'uncertainty_ms': 1.205, 'offset_ms_median': -28.293, 'offset_spread_ms': 14.615, 'rtt_min_ms': 2.409, 'method': 'NTP-style bracket via /health now_ms'}
+
+ORDERING per disconnect pair  (2,3,5 gateway clock | 4 host clock)
+ pair  A task   2 finally   3 aclose   5 B admit   4 cancel  B wait ms  B unattr
+--------------------------------------------------------------------------------
+    0      18         0.0          -           -          -          -         -
+    1     452         0.0          -           -          -          -         -
+    2     501         0.0          -           -          -          -         -
+
+SUMMARY
+  disconnect pairs usable        3/3
+  control pairs usable           3/3
+  B admitted vs A cancelled      no pair had both stamps
+
+THE CLOCK-INDEPENDENT CHECK — B's ollama.unattributed_ms
+  Ollama's own accounting of time B spent waiting inside Ollama.
+  disconnect  no values
+  control     no values
+
+B's gateway queue wait
+
+LATE FINALIZATION: 3 disconnect pair(s) with no request_cancelled
+  pair 0: B queue wait - ms, B unattributed - ms
+  pair 1: B queue wait - ms, B unattributed - ms
+  pair 2: B queue wait - ms, B unattributed - ms
+
+WARNINGS
+  pair 0: no request_cancelled for A (4652dd0c)
+  pair 0: no slot_acquired for B (2e9d72dd)
+  pair 1: no request_cancelled for A (0724c9d0)
+  pair 1: no slot_acquired for B (04ab0ecb)
+  pair 2: no request_cancelled for A (32258237)
+  pair 2: no slot_acquired for B (21717b57)
+  pair 0: no slot_acquired for B (fcf93646)
+  pair 1: no slot_acquired for B (2d903daa)
+  pair 2: no slot_acquired for B (a3b71b60)
+  pair 0: Ollama logged no cancel for task 18
+wrote <repo>/benchmark/out/run-queued-disconnect-20261122-202227/report.txt and pairs.json
+
+=== 10. Preserve the logs ===
+  gateway.log       151 lines
+  ollama.log        557 lines
+  cancel lines: 2
+  slot_acquired lines: 13
+
+=== 11. Export this run's Prometheus data ===
+ llm-serving-stack-prometheus-1 Copying llm-serving-stack-prometheus-1:/prometheus/snapshots/20261123T032458Z-2ec6a838510d28f6 to <repo>/benchmark/out/run-queued-disconnect-20261122-202227/prometheus-snapshot
+ llm-serving-stack-prometheus-1 Copied llm-serving-stack-prometheus-1:/prometheus/snapshots/20261123T032458Z-2ec6a838510d28f6 to <repo>/benchmark/out/run-queued-disconnect-20261122-202227/prometheus-snapshot
+  exported
+
+=== 12. Restore the default stack ===
+ Container llm-serving-stack-gateway-1 Started 
+  gateway back to shipped config, Ollama back to NUM_PARALLEL=4
+
+=== done ===
+run dir: <repo>/benchmark/out/run-queued-disconnect-20261122-202227

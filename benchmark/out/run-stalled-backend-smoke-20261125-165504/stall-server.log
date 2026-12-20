@@ -1,0 +1,12 @@
+stall server on 127.0.0.1:11436 | stall_seconds=0.0 | stalls on /api/chat, /api/generate, /v1/chat/completions
+  accepted #1 on /api/chat — stalling forever
+  accepted #2 on /api/chat — stalling forever
+  accepted #3 on /api/chat — stalling forever
+  accepted #4 on /api/chat — stalling forever
+  accepted #5 on /api/chat — stalling forever
+  accepted #6 on /api/chat — stalling forever
+  accepted #7 on /api/chat — stalling forever
+  accepted #8 on /api/chat — stalling forever
+  accepted #9 on /api/chat — stalling forever
+  accepted #10 on /api/chat — stalling forever
+  accepted #11 on /api/chat — stalling forever

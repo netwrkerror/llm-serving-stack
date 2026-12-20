@@ -1,0 +1,7 @@
+Ollama on Metal, not a CPU fallback	/tmp/ollama_p1.log	library=Metal	1
+Ollama NOT on a CPU-only build	/tmp/ollama_p1.log	library=cpu	0
+OLLAMA_NUM_PARALLEL reached the server	/tmp/ollama_p1.log	OLLAMA_NUM_PARALLEL:1	1
+gateway came up with one queue slot	benchmark/out/run-queued-disconnect-pathcheck-20261220-080422/transcript.txt	"queue_slots":1	1
+the clock offset was measurable	benchmark/out/run-queued-disconnect-pathcheck-20261220-080422/report.txt	offset_ms_best	1
+every disconnect pair ran	benchmark/out/run-queued-disconnect-pathcheck-20261220-080422/report.txt	disconnect pairs usable        3/3	1
+the gateway log carries req_ids	benchmark/out/run-queued-disconnect-pathcheck-20261220-080422/gateway.log	req_id	10

@@ -1,0 +1,13 @@
+Stalled-connection hold times, by arm
+(accept -> close, per stalled POST; GETs are never timed)
+
+  arm             n      p50      min      max   under   over   note
+  --------------------------------------------------------------------------------------
+  nobudget        4    15010    15004    15036       0      4   ~request_timeout — the control that the timer measures something real
+  probe           1     4008     4008     4008       0      1   ~4 s — the pre-run check that the stall server really stalls
+  rep1            6     1018     1002     1028       6      0   ~budget — the arm under test
+
+  under/over is against the server's --under-ms threshold. The arms
+  separating cleanly is the result; a budget arm drifting towards the
+  no-budget arm's interval would mean the budget stopped firing even
+  though every connection still closed.

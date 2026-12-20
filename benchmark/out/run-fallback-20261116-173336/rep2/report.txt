@@ -1,0 +1,45 @@
+fallback load | n=24 c=4 max_tokens=400 label=rep2
+wall 8.96s | kill scheduled at +4.0s | actually killed at +4.13s (killed)
+kill landed mid-run: yes
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.04    ollama      fast     200    0.281    1.29   78              
+   1     0.06    ollama      fast     200    0.232    1.23   77              
+   2     0.06    ollama      fast     200    0.258    1.36   85              
+   3     0.06    ollama      fast     200    0.231    1.32   82              
+   4     1.29    ollama      fast     200    0.176    1.39   85              
+   5     1.33    ollama      fast     200    0.186    1.33   79              
+   6     1.38    ollama      fast     200    0.268    1.37   81              
+   7     1.42    ollama      fast     200    0.314    1.41   86              
+   8     2.66    ollama      fast     200    0.192    1.47   78         yes  
+   9     2.68    ollama      fast     200    0.200    1.46   78         yes  
+  10     2.76    ollama      fast     200    0.318    1.39   68         yes  in-band: {'message': 'peer closed connection without sending complete message body (incomplete chunked read)', 'type': 'upstream_error', 'param': Non
+  11     2.83    ollama      fast     200    0.343    1.31   62         yes  in-band: {'message': 'peer closed connection without sending complete message body (incomplete chunked read)', 'type': 'upstream_error', 'param': Non
+  12     4.14    openai      fast     200    0.239    1.37   76              
+  13     4.14    openai      fast     200    0.239    1.53   85              
+  14     4.14    openai      fast     200    0.234    1.54   87              
+  15     4.14    openai      fast     200    0.235    1.51   84              
+  16     5.51    openai      fast     200    0.176    1.33   81              
+  17     5.65    openai      fast     200    0.312    1.56   79              
+  18     5.67    openai      fast     200    0.313    1.71   90              
+  19     5.69    openai      fast     200    0.336    1.61   82              
+  20     6.84    openai      fast     200    0.177    1.42   81              
+  21     7.21    openai      fast     200    0.194    1.64   83              
+  22     7.30    openai      fast     200    0.249    1.56   75              
+  23     7.37    openai      fast     200    0.289    1.59   82              
+
+summary
+  requests                24
+  succeeded               22
+  failed                  2
+  served by primary       10 (ollama)
+  fell back               12
+  fallback backends       openai
+  p50 e2e, normal         1.364s
+  p50 e2e, fell back      1.550s
+  p50 ttft, normal        0.232s
+  p50 ttft, fell back     0.239s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): [10, 11]

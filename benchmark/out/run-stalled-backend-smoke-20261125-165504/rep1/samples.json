@@ -1,0 +1,90 @@
+{
+  "conditions": {
+    "requests": 6,
+    "concurrency": 4,
+    "max_tokens": 120,
+    "model": "llama3.2:1b",
+    "kill_after": 0.0,
+    "kill_port": 11434,
+    "killed_at": null,
+    "kill_note": "not scheduled",
+    "kill_pid": null,
+    "wall": 4.146006374852732,
+    "label": "rep1",
+    "wall_clock": "2026-11-25T16:55:51-0700"
+  },
+  "samples": [
+    {
+      "index": 0,
+      "started_at": 0.038007874973118305,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.292011999990791,
+      "e2e": 2.279786542057991,
+      "tokens": 73,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 1,
+      "started_at": 0.06055520894005895,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.2700447090901434,
+      "e2e": 2.4022402921691537,
+      "tokens": 82,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 2,
+      "started_at": 0.060910541797056794,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.269993375055492,
+      "e2e": 2.262565500102937,
+      "tokens": 73,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 3,
+      "started_at": 0.06117012491449714,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.2699839579872787,
+      "e2e": 2.449918207945302,
+      "tokens": 88,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 4,
+      "started_at": 2.317916083848104,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.1939370830077678,
+      "e2e": 1.8276532909367234,
+      "tokens": 89,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 5,
+      "started_at": 2.323500416940078,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.1880214160773903,
+      "e2e": 1.7569614162202924,
+      "tokens": 80,
+      "error": null,
+      "spans_kill": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+stall server on 127.0.0.1:11436 | stall_seconds=0.0 | stalls on /api/chat, /api/generate, /v1/chat/completions
+  accepted #1 on /api/chat — stalling forever
+  client abandoned #1 — the budget fired
+  accepted #2 on /api/chat — stalling forever
+  client abandoned #2 — the budget fired
+  accepted #3 on /api/chat — stalling forever
+  client abandoned #3 — the budget fired
+  accepted #4 on /api/chat — stalling forever
+  client abandoned #4 — the budget fired
+  accepted #5 on /api/chat — stalling forever
+  client abandoned #5 — the budget fired
+  accepted #6 on /api/chat — stalling forever
+  client abandoned #6 — the budget fired
+  accepted #7 on /api/chat — stalling forever
