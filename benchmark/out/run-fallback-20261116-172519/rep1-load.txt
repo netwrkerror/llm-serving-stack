@@ -1,0 +1,47 @@
+  killed primary on :11434 at +10.17s (pid=29616, killed)
+
+fallback load | n=24 c=4 max_tokens=400 label=rep1
+wall 10.18s | kill scheduled at +10.0s | actually killed at +10.17s (killed)
+kill landed mid-run: yes
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.05    ollama      fast     200    0.232    1.20   76              
+   1     0.08    ollama      fast     200    0.229    1.35   89              
+   2     0.08    ollama      fast     200    0.229    1.26   80              
+   3     0.08    ollama      fast     200    0.229    1.19   76              
+   4     1.26    ollama      fast     200    0.246    1.60   91              
+   5     1.27    ollama      fast     200    0.274    1.41   78              
+   6     1.34    ollama      fast     200    0.314    1.43   75              
+   7     1.43    ollama      fast     200    0.306    1.74   87              
+   8     2.69    ollama      fast     200    0.197    1.43   79              
+   9     2.77    ollama      fast     200    0.257    1.35   74              
+  10     2.86    ollama      fast     200    0.333    1.73  101              
+  11     3.17    ollama      fast     200    0.195    1.38   86              
+  12     4.12    ollama      fast     200    0.229    1.37   79              
+  13     4.13    ollama      fast     200    0.218    1.40   83              
+  14     4.55    ollama      fast     200    0.177    1.45   90              
+  15     4.59    ollama      fast     200    0.184    1.26   78              
+  16     5.49    ollama      fast     200    0.193    1.32   76              
+  17     5.53    ollama      fast     200    0.221    1.33   78              
+  18     5.85    ollama      fast     200    0.243    1.54   93              
+  19     6.00    ollama      fast     200    0.225    1.24   73              
+  20     6.81    ollama      fast     200    0.195    1.40   80              
+  21     6.86    ollama      fast     200    0.216    1.39   81              
+  22     7.24    ollama      fast     200    0.206    1.20   78              
+  23     7.39    ollama      fast     200    0.214    1.24   90              
+
+summary
+  requests                24
+  succeeded               24
+  failed                  0
+  served by primary       24 (ollama)
+  fell back               0
+  p50 e2e, normal         1.376s
+  p50 e2e, fell back      -
+  p50 ttft, normal        0.227s
+  p50 ttft, fell back     -
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none
+wrote <repo>/benchmark/out/run-fallback-20261116-172519/rep1/report.txt and samples.json

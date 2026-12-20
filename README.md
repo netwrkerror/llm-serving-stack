@@ -218,6 +218,10 @@ is snapshotted out first, so nothing is lost.
 
 #### Reading an earlier run
 
+Run directories under `benchmark/out/` are committed as text. Prometheus snapshots for
+Parts 1 and 2 are in the release asset `part1-2-prometheus-snapshots-20261219.tar.gz`
+(SHA-256 `7562c8c90221a1dbe3f87264dcb2695fbe1fca962271fa73e0a094379f2b1a48`).
+
 The dashboard has a **Data source** variable at the top. It defaults to the live
 Prometheus, and pointing it at an archived run needs no edits to any panel.
 
@@ -294,7 +298,7 @@ All three signals, correlated: a log line carries the `trace_id` of its trace.
 | `llm_request_duration_seconds` | End-to-end, arrival to last byte, including queue wait. Labelled by `status` so failures are separable |
 | `llm_time_to_first_token_seconds` | Arrival to first streamed token, **including queue wait** |
 | `llm_tokens_per_second` | Generation throughput, excluding queue wait |
-| `llm_tokens_generated_total` | Cumulative token count. Excludes cancelled requests — the count comes from a final chunk a disconnected client never gets |
+| `llm_tokens_generated_total` | Cumulative token count, taken from the backend's `usage` when it reports one — all three kinds do, streaming and not — and from the streamed-delta count only when it does not (a cancelled request never receives the final chunk). **Correction:** until Part 3 the `openai` kind's stream parser stopped at the `finish_reason` chunk and never read the usage chunk that follows it, so for that kind this metric was the delta count, no usage chunk reached clients, and `finish_reason` was always `"stop"`. Fixed and tested against the protocol's real chunk order; see `benchmark/NOTES.md` |
 | `llm_requests_cancelled_total` | Streaming requests whose client hung up mid-stream. Separate from `llm_requests_total` so success/error ratios there keep their meaning |
 | `llm_fallbacks_total` | Times a tier's next backend was tried after the previous failed. Labelled by `tier`, `from_kind`, `to_kind`, `reason` (`upstream_error`, `no_output`, `first_byte_timeout`, …). Only ever incremented **before** the first chunk reaches the client |
 | `llm_policy_downgrades_total` | Automatic routes rewritten to a cheaper tier by `local_only`. Labelled by `from_tier`, `to_tier`; `X-Model-Tier` reports the tier that served the request |
@@ -427,9 +431,13 @@ llm-serving-stack/
 ├── docker-compose.yml
 ```
 
-Run output lands in `benchmark/out/run-<label>-<timestamp>/` (gitignored). Runs are
-never destroyed; a run that fails its own declared expectations is kept and marked
-`INVALID`, and the report scripts refuse to read its numbers.
+Run output lands in `benchmark/out/run-<label>-<timestamp>/`. Run files are committed as
+text; anything binary, or over 1 MB after gzip, goes to a release asset with its SHA-256
+recorded in the run directory (`benchmark/check_artifacts.py` applies that rule at the end
+of every run). Runs are never destroyed; a run that fails its own declared expectations is
+kept and marked `INVALID`, and the report scripts refuse to read its numbers. Paths written
+into run files are repo-relative, and the pre-commit scan refuses absolute home paths, host
+names and the folders above the repo.
 
 ---
 

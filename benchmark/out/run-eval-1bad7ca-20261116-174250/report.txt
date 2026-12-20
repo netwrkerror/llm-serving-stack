@@ -1,0 +1,100 @@
+quality per tier | 30 prompts | temperature=0 | max_tokens=256
+eval set: eval/prompts.jsonl @ 1bad7ca
+wall clock: 2026-11-16 17:43:44 MST
+
+tier=fast  model=llama3.2:1b  backend=ollama
+tier=balanced  model=llama3.1:8b  backend=ollama
+
+pass counts per category per tier  (graded = mechanical checks only)
+tier      category      graded  passed    rate  rubric  errors
+--------------------------------------------------------------
+fast      factual           10       6     60%       0       0
+fast      reasoning          2       0      0%       8       0
+fast      code              10       7     70%       0       0
+balanced  factual           10       9     90%       0       0
+balanced  reasoning          2       1     50%       8       0
+balanced  code              10       6     60%       0       0
+
+No blended score is reported: the three categories are not commensurable, and
+rubric prompts are ungraded here by design — they are recorded for grading.
+
+prompt tokens per cell  (tier differences are partly template differences)
+tier        prompt_tok_total   prompt_tok_mean  completion_tok
+--------------------------------------------------------------
+fast                    1426              47.5             811
+balanced                 976              32.5             948
+
+what classify() would have done under `auto`
+category           fast   balanced   powerful
+---------------------------------------------
+factual               9          1          0
+reasoning             4          6          0
+code                  9          1          0
+TOTAL                22          8          0
+
+Cost of that routing: untested, Bedrock. The local tiers have no measured
+marginal cost, so there is no price to multiply these counts by.
+
+per prompt
+id        category   tier      check   result    p_tok  c_tok      auto
+-----------------------------------------------------------------------
+fact-01   factual    fast      regex   pass         40      2      fast
+fact-02   factual    fast      regex   pass         39      2      fast
+fact-03   factual    fast      regex   FAIL         41      2      fast
+fact-04   factual    fast      regex   FAIL         44      2      fast
+fact-05   factual    fast      regex   FAIL         37     58      fast
+fact-06   factual    fast      regex   FAIL         42      4      fast
+fact-07   factual    fast      regex   pass         39      2      fast
+fact-08   factual    fast      regex   pass         31     33      fast
+fact-09   factual    fast      regex   pass         48      2  balanced
+fact-10   factual    fast      regex   pass         40      2      fast
+reason-01 reasoning  fast      regex   FAIL         67     32  balanced
+reason-02 reasoning  fast      regex   FAIL         71     39  balanced
+reason-03 reasoning  fast      rubric  rubric       46     40      fast
+reason-04 reasoning  fast      rubric  rubric       55     62  balanced
+reason-05 reasoning  fast      rubric  rubric       59     48  balanced
+reason-06 reasoning  fast      rubric  rubric       46     41      fast
+reason-07 reasoning  fast      rubric  rubric       56     60  balanced
+reason-08 reasoning  fast      rubric  rubric       44     47      fast
+reason-09 reasoning  fast      rubric  rubric       39     44      fast
+reason-10 reasoning  fast      rubric  rubric       64     91  balanced
+code-01   code       fast      regex   FAIL         48     30      fast
+code-02   code       fast      regex   pass         54     61  balanced
+code-03   code       fast      json    pass         56     22      fast
+code-04   code       fast      regex   FAIL         38      3      fast
+code-05   code       fast      regex   pass         52     16      fast
+code-06   code       fast      regex   pass         43      8      fast
+code-07   code       fast      json    pass         48     18      fast
+code-08   code       fast      regex   FAIL         45      9      fast
+code-09   code       fast      regex   pass         48     19      fast
+code-10   code       fast      json    pass         46     12      fast
+fact-01   factual    balanced  regex   pass         25      2      fast
+fact-02   factual    balanced  regex   pass         24      2      fast
+fact-03   factual    balanced  regex   pass         26      2      fast
+fact-04   factual    balanced  regex   pass         29      2      fast
+fact-05   factual    balanced  regex   FAIL         22     83      fast
+fact-06   factual    balanced  regex   pass         27      5      fast
+fact-07   factual    balanced  regex   pass         24      2      fast
+fact-08   factual    balanced  regex   pass         16    129      fast
+fact-09   factual    balanced  regex   pass         33      2  balanced
+fact-10   factual    balanced  regex   pass         25      2      fast
+reason-01 reasoning  balanced  regex   FAIL         52     45  balanced
+reason-02 reasoning  balanced  regex   pass         56     23  balanced
+reason-03 reasoning  balanced  rubric  rubric       31     34      fast
+reason-04 reasoning  balanced  rubric  rubric       40     55  balanced
+reason-05 reasoning  balanced  rubric  rubric       44     64  balanced
+reason-06 reasoning  balanced  rubric  rubric       31     63      fast
+reason-07 reasoning  balanced  rubric  rubric       41     44  balanced
+reason-08 reasoning  balanced  rubric  rubric       29     38      fast
+reason-09 reasoning  balanced  rubric  rubric       24     35      fast
+reason-10 reasoning  balanced  rubric  rubric       49     22  balanced
+code-01   code       balanced  regex   pass         33     18      fast
+code-02   code       balanced  regex   pass         39     21  balanced
+code-03   code       balanced  json    FAIL         41    113      fast
+code-04   code       balanced  regex   FAIL         23      5      fast
+code-05   code       balanced  regex   pass         37     14      fast
+code-06   code       balanced  regex   pass         28      6      fast
+code-07   code       balanced  json    pass         33     14      fast
+code-08   code       balanced  regex   FAIL         30     10      fast
+code-09   code       balanced  regex   pass         33     16      fast
+code-10   code       balanced  json    FAIL         31     77      fast

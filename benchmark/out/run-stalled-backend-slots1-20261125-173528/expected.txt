@@ -1,0 +1,10 @@
+the secondary was on Metal	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/ollama-secondary.log	library=Metal	1
+the secondary was not CPU-only	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/ollama-secondary.log	library=cpu	0
+the stall server accepted requests	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/stall-server.log	accepted #	24
+it stalled rather than answering	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/stall-server.log	stalling forever	24
+the nobudget arm ran with no budget	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/transcript.txt	nobudget arm: budget unset	1
+the budget arm ran with the budget set	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/transcript.txt	budget arm: 1.0s	2
+every budget-arm request fell back	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/transcript.txt	fell back  *24	2
+and none of them failed	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/transcript.txt	failed  *0	2
+the gateway ran at the slot count asked for	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/transcript.txt	"queue_slots":1	1
+the stall server saw each abandoned connection close	<repo>/benchmark/out/run-stalled-backend-slots1-20261125-173528/stall-server.log	client abandoned #	48

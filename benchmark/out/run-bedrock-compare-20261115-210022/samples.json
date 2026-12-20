@@ -1,0 +1,147 @@
+{
+  "conditions": {
+    "requests": 10,
+    "concurrency": 1,
+    "max_tokens": 120,
+    "region": "",
+    "local_model": "llama3.2:1b",
+    "bedrock_model": "",
+    "prompts": [
+      "What is the capital of France?",
+      "Name three sorting algorithms.",
+      "What does TTFT stand for in model serving?",
+      "Give one reason batching helps GPU utilisation.",
+      "What is a KV cache, in one sentence?",
+      "Which is larger, a gigabyte or a megabyte?",
+      "Write a one-line Python list comprehension that squares 1..5.",
+      "What HTTP status code means 'too many requests'?",
+      "Define p50 latency in one sentence.",
+      "What is the difference between a token and a word?"
+    ],
+    "wall_clock": "2026-11-15T21:00:29-0700"
+  },
+  "cells": [
+    {
+      "name": "bedrock-direct",
+      "model": "",
+      "backend": "bedrock",
+      "unavailable": "--bedrock-model not given; no model id is assumed",
+      "samples": []
+    },
+    {
+      "name": "bedrock-gateway",
+      "model": "",
+      "backend": "bedrock",
+      "unavailable": "--bedrock-model not given; no model id is assumed",
+      "samples": []
+    },
+    {
+      "name": "local-gateway",
+      "model": "llama3.2:1b",
+      "backend": "ollama",
+      "unavailable": null,
+      "samples": [
+        {
+          "prompt_index": 0,
+          "ttft": 0.20341299986466765,
+          "e2e": 0.24841770785860717,
+          "tokens": 7,
+          "prompt_tokens": 32,
+          "completion_tokens": 8,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 1,
+          "ttft": 0.2002942080143839,
+          "e2e": 0.34959158301353455,
+          "tokens": 21,
+          "prompt_tokens": 30,
+          "completion_tokens": 22,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 2,
+          "ttft": 0.294448500033468,
+          "e2e": 0.7875820829067379,
+          "tokens": 76,
+          "prompt_tokens": 35,
+          "completion_tokens": 77,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 3,
+          "ttft": 0.2721071250271052,
+          "e2e": 0.6378864168655127,
+          "tokens": 55,
+          "prompt_tokens": 34,
+          "completion_tokens": 56,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 4,
+          "ttft": 0.23756387480534613,
+          "e2e": 0.5487687499262393,
+          "tokens": 44,
+          "prompt_tokens": 35,
+          "completion_tokens": 45,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 5,
+          "ttft": 0.2067995409015566,
+          "e2e": 0.7217812079470605,
+          "tokens": 61,
+          "prompt_tokens": 37,
+          "completion_tokens": 62,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 6,
+          "ttft": 0.19957508309744298,
+          "e2e": 0.6889880830422044,
+          "tokens": 61,
+          "prompt_tokens": 39,
+          "completion_tokens": 62,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 7,
+          "ttft": 0.19372308300808072,
+          "e2e": 1.0047387501690537,
+          "tokens": 91,
+          "prompt_tokens": 35,
+          "completion_tokens": 92,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 8,
+          "ttft": 0.18722137506119907,
+          "e2e": 0.4538100839126855,
+          "tokens": 39,
+          "prompt_tokens": 33,
+          "completion_tokens": 40,
+          "usage_reported": true,
+          "error": null
+        },
+        {
+          "prompt_index": 9,
+          "ttft": 0.1859936669934541,
+          "e2e": 1.2537345420569181,
+          "tokens": 120,
+          "prompt_tokens": 36,
+          "completion_tokens": 120,
+          "usage_reported": true,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

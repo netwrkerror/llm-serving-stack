@@ -1,0 +1,13 @@
+=== conditions ===
+date: 2026-11-15 22:15:01 MST
+arch: arm64 | Apple M5 Pro | Mac17,9
+ollama: ollama version is 0.32.5
+OLLAMA_NUM_PARALLEL: OLLAMA_NUM_PARALLEL:4
+inference compute: library=Metal
+8b offload: offloaded 33/33 layers to GPU
+git HEAD: 2be1df5 + uncommitted fixes
+swap before: total = 17408.00M  used = 17099.06M  free = 308.94M  (encrypted)
+mem pressure before: System-wide memory free percentage: 30%
+loaded: {"models":[{"name":"llama3.1:8b","model":"llama3.1:8b","size":6873939967,"digest":"46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e","details":{"parent_model":"","format":"gguf","family":"llama","families":["llama"],"parameter_size":"8.0B","quantization_level":"Q4_K_M"},"expires_at":
+swap after: total = 18432.00M  used = 17708.25M  free = 723.75M  (encrypted)
+mem pressure after: System-wide memory free percentage: 20%

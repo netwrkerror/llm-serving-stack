@@ -35,7 +35,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 STACK_DIR="$PWD"
 OLLAMA_LOG="/tmp/ollama_p${PARALLEL}.log"
 RUN_ID="run-${PARALLEL}-$(date +%Y%m%d-%H%M%S)"
-RUN_DIR="$STACK_DIR/benchmark/out/$RUN_ID"
+RUN_DIR="benchmark/out/$RUN_ID"   # repo-relative on purpose: it is printed into the transcript
 mkdir -p "$RUN_DIR"
 OUT="$RUN_DIR/transcript.txt"
 # shellcheck source=benchmark/lib/validity.sh
@@ -254,6 +254,9 @@ if len(rows) > 5:
     print(f"  ... {len(rows)-5} more in the file")
 PYEOF
 
+# Redact before the validity marker and the artifact hashes are written: logs copied
+# into the run (Ollama's) name local paths; the runner's own output does not.
+"$PY" scripts/redact_runs.py --apply "$RUN_DIR" > /dev/null || true
 validate_run || echo "  (continuing so the run is preserved; the numbers do not count)"
 
 step "12. Export this run's Prometheus data"
@@ -278,6 +281,8 @@ echo "  metrics  $RUN_DIR/prometheus-snapshot   (see README, 'Reading an earlier
 echo "  traces   still in Jaeger — badger is persistent, look them up by ID from"
 echo "           $RUN_DIR/traces-oversubscribed.txt"
 echo
+"$PY" benchmark/check_artifacts.py "$RUN_DIR" || true
+
 echo "Screenshots to take now:"
 echo "  Grafana  http://localhost:3000  -> In-flight = waiting + running"
 echo "                                     Request Latency p50 / p95 - all statuses"

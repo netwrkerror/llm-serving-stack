@@ -1,0 +1,8 @@
+the secondary was on Metal	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/ollama-secondary.log	library=Metal	1
+the secondary was not CPU-only	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/ollama-secondary.log	library=cpu	0
+the stall server accepted requests	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/stall-server.log	accepted #	6
+it stalled rather than answering	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/stall-server.log	stalling forever	6
+the nobudget arm ran with no budget	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/transcript.txt	nobudget arm: budget unset	1
+the budget arm ran with the budget set	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/transcript.txt	budget arm: 1.0s	1
+every budget-arm request fell back	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/transcript.txt	fell back  *6	1
+and none of them failed	<repo>/benchmark/out/run-stalled-backend-smoke-20261125-165504/transcript.txt	failed  *0	1

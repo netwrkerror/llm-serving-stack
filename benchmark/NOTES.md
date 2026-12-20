@@ -917,3 +917,244 @@ The hash on every eval report now covers `run.py` as well as `prompts.jsonl`. Th
 file alone would have reported the same hash for a different test. Same class of mistake
 as `git diff HEAD` skipping untracked files: the thing being verified was right, the
 thing doing the verifying had a blind spot shaped exactly like the change.
+
+## Part 3 — queued before the first GPU session (2026-12-19)
+
+**(a) The gateway's default `temperature` (0.7) is not the backend's.** A client that sends
+no `temperature` gets 0.7 from `ChatCompletionRequest`'s default and the gateway forwards
+that number explicitly, while the same request sent straight to vLLM gets vLLM's own
+default (the model's `generation_config`, or 1.0). So "the same request" through the two
+paths is not the same request. For Part 3 the load generator sends `temperature: 0` on
+both arms, which sidesteps it. The contract question — should the gateway forward only
+what the client sent, and let the backend's default stand? — is deferred; it changes
+observable behaviour for every existing client and belongs in its own PR with a test.
+
+**(b) Fixed-length outputs are not possible through the gateway today.** `_payload`
+forwards `model, messages, temperature, top_p, max_tokens` and nothing else, and the
+schema sets no `extra=`, so pydantic silently drops `ignore_eos`, `min_tokens`, `seed`
+and `stop`. vLLM accepts `ignore_eos`; `vllm bench serve` uses it. The baseline therefore
+lets outputs run naturally and records how many reached `max_tokens` rather than forcing
+them, and the direct arm does **not** use `ignore_eos` either, or the arms would differ by
+more than the path. Queued for a later iteration of the baseline: forward `ignore_eos` /
+`min_tokens` through the gateway (a contract change, same PR shape as (a)), or measure a
+fixed-length cell direct-only and say so.
+
+**With lazy KV page commitment, `nvidia-smi` memory is not a measure of KV fullness.** In
+0.35.0 the extensible KV cache reserves the whole KV address range up front and commits
+physical pages on demand (`vllm/v1/worker/extensible_kv_cache.py`, "commits a prefix of
+blocks on demand"). So `memory.used` from `nvidia-smi` rises as pages are first touched and
+then stays high; it tells you how much of the cache has *ever* been committed, not how much
+is in use now. `vllm:kv_cache_usage_perc` is used blocks over the fixed capacity
+(`block_pool.get_usage()`, `num_gpu_blocks - 1`), which is the quantity that answers "is
+the cache full". For the KV-saturation experiment the prediction has to be written against
+the gauge, and the `nvidia-smi` series kept as what it is: a floor on committed memory.
+
+## Part 3 — smoke run findings (2026-12-19, `run-part3-smoke-20261219-222257`)
+
+**Gateway bug, recorded and not fixed (Part 3 rule): the openai-kind stream parser drops
+the usage chunk.** `OpenAICompatBackend.generate_stream` breaks out of the SSE loop on the
+first chunk carrying `finish_reason`. The OpenAI protocol — and vLLM — send `usage` in a
+*separate, later* chunk with empty `choices`, so the gateway leaves before reading it.
+Three consequences, all visible in the smoke: the client gets no usage chunk on the
+gateway path (direct: 256/256 from usage; gateway: none), the gateway's own
+`request_completed.tokens` is the content-delta count wearing the backend-count label
+(`_completion_tokens` falls back silently), and the client sees `finish_reason: "stop"`
+where vLLM said `"length"`, because the gateway's final chunk hardcodes it. Part 2's
+README line "token metrics use the backend's count" is therefore true for Ollama and
+false for the openai kind. Queued as a gateway fix with a test that feeds the parser a
+finish_reason chunk followed by a usage chunk. For Part 3, `part3_load.py` records
+`tokens_source=usage|chunks` per request and the cell report says which it used; the
+baseline's gateway cells will report chunk counts and say so.
+
+**vLLM 0.35.0 serves Llama through the Transformers modeling backend by registry.**
+`models/registry.py:810` maps `"LlamaForCausalLM"` to `("transformers",
+"TransformersForCausalLM")`; the log says `Resolved architecture: LlamaForCausalLM` and
+then `Using Transformers modeling backend.`, with vLLM's own fused layers substituted in
+(`Fused: q_proj + k_proj + v_proj -> qkv_proj`). This is the engine's intended default
+in this version, not a fallback, but it is a condition every Part 3 number carries, and
+`--model-impl` (`auto|vllm|transformers|terratorch`) is explicit in 0.35.0. Recorded as
+`model_impl_line=` facts; whether to pin `--model-impl vllm` is decided before the
+baseline, not silently.
+
+**The smoke validated with a failed calibration.** `vllm bench serve` exited 1 — it tried
+to resolve the *served* model name against the Hub for a tokenizer, under
+`HF_HUB_OFFLINE=1` — and the run was still VALID, because the only calibration expectation
+was "not skipped for the deadline". A tool that ran and failed is a failed tool: the
+expectation `calibration_rc=0` is now declared whenever a plan has a calibration cell, and
+the tokenizer is passed as the local snapshot path.
+
+**Cold start, measured** (`facts.txt`): function entry → `vllm serve` launch 4.9 s;
+launch → `/health` 90.0 s; of which model load 9.8 s (weights 6.1 s, 14.96 GiB), engine
+init 39.2 s (compile 16.9 s = Dynamo 8.1 + graph 7.2; CUDA-graph capture 6 s; the rest
+KV profiling and warm-up), and 41.1 s unaccounted — process start, imports, the FlashInfer
+probe, API-server bring-up. `startup_compile_cache=miss`, cache directory on the
+`vllm-cache` Volume. The baseline is the first warm start; the difference is the first
+Part 3 number worth having. Also on file: CUDA runtime 13.0 (torch 2.14.0) on driver
+620.70.10 / CUDA 13.5; attention `FLASH_ATTN` (FlashAttention 2 — FA3 is Hopper-only);
+FlashInfer kernels disabled (no cubin, no nvcc); KV capacity 215,040 tokens = 6.56× the
+32,768 context; chat-template probe 41 prompt tokens on both paths.
+
+**The runner dirtied the tree it then required to be clean.** The download session's
+ledger row made the first smoke attempt refuse — after the image layer had rebuilt,
+because the check sat in the entrypoint body. Now: the ledger is excluded from the image
+and the clean check (the runner writes it); the check runs at module import under
+`modal.is_local()`, before the app starts; and `*.md` and `predictions/` are excluded
+from the image but kept in the check, because a person writes those and the run records
+their commit.
+
+**The openai-kind usage bug, fixed, with what it did and did not touch.** The fix is
+exactly the protocol: keep reading after the `finish_reason` chunk, take `usage` from the
+empty-`choices` chunk that follows, stop at `[DONE]`, and carry the backend's
+`finish_reason` into the final tuple so the client sees `length` when the answer was cut
+off. `_completion_tokens` already preferred usage; once usage arrives, the token metrics
+are the backend's count on every kind. Ollama's `done_reason` and Converse's `stopReason`
+are passed through the same way, because the hardcoded `"stop"` was the same bug on all
+three. Tests feed each parser the real chunk order, and the metrics test uses a usage
+count (300) deliberately unequal to the delta count (3), so the old fallback fails rather
+than coincides.
+
+Three questions asked of the smoke's own data: **(a)** did the early break make vLLM count
+the gateway's requests as aborted? **No** — `request_success_total{finished_reason="abort"}`
+stayed at 0 for the whole run; the gateway's five requests landed as `length`, like the
+direct cell's, because the break came after vLLM had finished. **(b)** did any published
+Part 1 or 2 number go through the openai kind's stream? The openai kind appears in
+RESULTS only as the *fallback* target in Stage 3 and the first-byte-budget runs, and
+every number reported there is a count or a latency — TTFT, e2e, how many fell back — not
+a token count. The one openai-kind token figure in the repo, "27 prompt tokens either
+way" in the README, came from the non-streaming path, which reads `usage` from the JSON
+body and was never affected. So no published number changes; the gateway's
+`request_completed.tokens` for fallen-back requests was a delta count, numerically equal
+to the token count for Ollama's `/v1`, which emits one delta per token. **(c)** do the
+other kinds share the bug? No: Ollama reports usage in the same `done: true` chunk it
+stops on, and the Bedrock parser already waits for the `metadata` event after
+`messageStop`. Only the finish-reason hardcoding was common to all three.
+
+**vLLM 0.35.0 serves Llama through the Transformers modeling backend — pinned and
+checked.** `--model-impl auto` is now explicit in the argv and "Using Transformers
+modeling backend" is a validity expectation, so the condition is asserted rather than
+noticed. There is no native alternative to pin: `registry.py:810` is the only entry for
+`LlamaForCausalLM`, and `_VLLM_MODELS` is a union that includes the Transformers table.
+vLLM still substitutes its fused QKV projection and its attention backend; the modeling
+*structure* comes from `transformers`. Every Part 3 number carries this.
+
+**The engine's counters are the primary output-token count.** Per cell, the before/after
+scrapes are differenced for `generation_tokens_total`, `prompt_tokens_total`,
+`request_success_total` by `finished_reason`, prefix-cache hits and queries, and
+preemptions, written to `cells/<label>/vllm-delta.txt` with the loader's usage and chunk
+totals beside them as cross-checks. In the smoke both cells moved `generation_tokens_total`
+by exactly 1280 = 5 × 256, matching usage on the direct arm and the chunk count on the
+gateway arm. The engine's view is independent of the path and of whether a usage chunk
+ever reached the client, which is why it is the one the baseline reports.
+
+**The first smoke run's VALID stands on expectations that did not cover calibration.**
+`run-part3-smoke-20261219-222257` carries a `VALID` marker, 35 of 35, and a
+`calibration_rc=1` fact. Both are true: the only calibration expectation declared at the
+time was "not skipped for the deadline". The run directory is not rewritten — it records
+what the run believed about itself, which is the point of writing expectations down
+first — and the plan now declares `calibration_rc=0`, so a second smoke cannot validate
+the same way.
+
+
+## Part 3 — second smoke, and the Part 1/2 runs enter the repo (2026-12-19)
+
+**`run-part3-smoke-20261219-230109`: VALID, 40 of 40, calibration exited 0, usage flows
+through the gateway.** Both cells report `tokens_source=usage`, and three independent
+counts agree exactly on each: the loader's usage total, its chunk total, and vLLM's own
+`generation_tokens_total` delta — 1280 = 5 × 256. Client TTFT p50 35 ms direct, 38 ms
+through the gateway. `--model-impl auto` resolved to the Transformers backend and the
+expectation on it passed. The manifest matched the pull exactly (49 = 49); the streams are
+gzipped (vLLM's 1.5 MB → 137 KB). Not publishable — n=5, c=1 — but every mechanism the
+baseline depends on has now run once end to end.
+
+**It was not a warm start, and the reason is not what I assumed.** `startup_compile_cache`
+read `miss` again. The cache key was identical across both smokes (`377bc0ec61`) and the
+`vllm-cache` Volume held that directory before the second run, so persistence and keying
+both worked. vLLM still compiled — in 3.98 s instead of 7.17 s, which looks like partial
+reuse. The Volume's cache directory held only `computation_graph.py` and
+`cache_key_factors.json` — the two files vLLM writes early — and neither
+`vllm_compile_cache.py` (the handles vLLM loads from, `compilation/backends.py:155`) nor
+`inductor_cache/` (which vLLM keeps under the same base directory,
+`compiler_interface.py:30-32`), both written when compilation ends. The session committed
+`runs_volume` explicitly and `vllm_volume` never; Modal's background commit caught the
+early files and not the late ones. Fixed: the cache Volume is committed the moment vLLM
+answers `/health`, and again at the end. The baseline should be the first true warm start. Launch→ready fell from
+90.0 s to 75.0 s, but almost all of that is the *unaccounted* phase (41.1 → 28.8 s —
+process start, imports, API server), not compilation. A true warm-start number is still
+owed.
+
+## 2026-12-20 — run directories enter git; the artifact rule
+
+**History.** Every run directory and transcript from Parts 1 and 2 was kept only on the
+machine that produced it until 2026-12-19: `benchmark/out/` had been ignored since the
+first runner was written, so `RESULTS.md` cited 27 sources no reader could open. They are
+now committed as text. Before anything was changed, all of them were copied byte-for-byte
+outside the repository with a SHA-256 for each of 2,012 files; those originals stay local.
+
+**The artifact rule.** Run files are committed as text. Anything binary, or over 1 MB
+after gzip, goes to a release asset with its SHA-256 recorded in the run directory.
+`benchmark/check_artifacts.py` applies it at the end of every runner and of every Part 3
+session: it writes `release-assets.txt` (path, size, gzipped size, reason, SHA-256 per
+file) and, for anything not already ignored repo-wide, a `.gitignore` inside the run
+directory — because a record alone does not stop `git add`. Across the 43 existing run
+directories the only files that fail the rule are Prometheus TSDB snapshots.
+
+**Release assets.** Built with numeric owner and group 0, no owner names, no extended
+attributes or AppleDouble files, and `gzip -n` so the header carries no name or time:
+
+| asset | contents | bytes | SHA-256 |
+|---|---|---|---|
+| `part1-2-prometheus-snapshots-20261219.tar.gz` | 32 runs' snapshots | 15,922,792 | `7562c8c90221a1dbe3f87264dcb2695fbe1fca962271fa73e0a094379f2b1a48` |
+| `pathcheck-prometheus-snapshots-20261220.tar.gz` | the three verification runs below | 2,639,183 | `5d4af64c556b0ba56f3aeb33832a9ba9529f2e063f044046dd191cff3b8716e8` |
+
+Every per-file SHA-256 in the run directories was checked against the bytes inside the
+tarballs, with no mismatch.
+
+**Two things the rule changed that had been decided otherwise.** The second smoke run
+gzipped its two metrics streams in place; under this rule a `.gz` is a binary, so sessions
+now leave the streams as text and let the check decide by gzipped size. Run
+`run-part3-smoke-20261219-230109` keeps its two `.gz` files (147 KB) as committed — it
+predates the rule and run directories are not rewritten. And `REDACTIONS.txt` files are
+written only with `--record` and are ignored by git; the counts live here.
+
+**The runner change is paths only, and a fresh run still needed redacting.** The six
+runners now set `RUN_DIR` relative to the repository root (each `cd`s there once, first
+thing, and never again), so their own output prints `benchmark/out/...`. That was not
+enough: `ollama.log`, which the runner copies in, names the model store's absolute path
+seven times. So each runner now redacts its run directory before recording artifacts.
+`run_queued_disconnect.sh` was re-run to show the disconnect check still reproduces:
+`run-queued-disconnect-pathcheck2-20261220-080842`, VALID 7 of 7, 3 of 3 pairs usable, 0
+late, slot held at most 60.8 ms, `finally` → B admitted 2.6 ms p50 — against 63.6 ms and
+2.7 ms in the published validation run. QUICK mode, three pairs: a mechanism check, not a
+measurement.
+
+**The first verification run does not count, and why it is kept.**
+`run-queued-disconnect-pathcheck-20261220-080422` is also VALID, but I edited the runner
+script while bash was executing it. Bash reads a script incrementally, so the run executed
+a file that changed underneath it; it happened to pick up the inserted line cleanly. The
+same hazard was written down earlier in this file and I did it anyway. The run is kept,
+because runs are, and the clean one above is the evidence; its script was hashed before
+and after.
+
+**Predictions are part of a run's conditions.** A plan listed in
+`session_lib.PREDICTION_FILES` refuses to start unless its prediction file exists and is
+committed, and records that file's last commit in `conditions.json` and `facts.txt`, with
+an expectation on it. A prediction file is never edited after its commit.
+
+**The order of redaction, marker and hashes, and what checks it.** Redaction rewrites
+text, so it has to run before `validate_run` writes VALID and before the artifact hashes
+are recorded. Four runners already had that order. `run_suite.sh` and `run_disconnect.sh`
+did not: they call `validate_run` before exporting the snapshot, and the redaction line had
+been added at the very end. It now sits immediately before `validate_run` in both; the
+artifact check stays after the export so the snapshot is hashed. An order test covers all
+six runners.
+
+`run_disconnect.sh` was then run end to end in QUICK mode, its script hashed before and
+after: `run-disconnect-ordercheck-20261220-084553`, VALID 5 of 5, both cells 3 of 3
+requests disconnected, validity written before the export and the artifact record after
+it, 63 snapshot files recorded, no local value in any file. One limit on what that shows:
+this run's log slice contained nothing to redact, so it exercises the order and not the
+rewriting, which `run-queued-disconnect-pathcheck2` exercised. Three requests per cell: a
+mechanism check, not a measurement.
+
+`run_suite.sh` has not been run since the change. It is covered only by `bash -n` and the
+order test, so its next run is its end-to-end check.

@@ -1,0 +1,19 @@
+stall server on 127.0.0.1:11436 | stall_seconds=0.0 | under_ms=2000.0 | stalls on /api/chat, /api/generate, /v1/chat/completions
+  accepted #1 on /api/chat — stalling forever
+  accepted #2 on /api/chat — stalling forever
+  accepted #3 on /api/chat — stalling forever
+  accepted #4 on /api/chat — stalling forever
+  client abandoned #4 — the budget fired
+  closed #4 outcome=abandoned held_ms=1002.3 held=under
+  client abandoned #3 — the budget fired
+  client abandoned #2 — the budget fired
+  closed #3 outcome=abandoned held_ms=1021.6 held=under
+  closed #2 outcome=abandoned held_ms=1022.0 held=under
+  client abandoned #1 — the budget fired
+  closed #1 outcome=abandoned held_ms=1028.3 held=under
+  accepted #5 on /api/chat — stalling forever
+  accepted #6 on /api/chat — stalling forever
+  client abandoned #5 — the budget fired
+  closed #5 outcome=abandoned held_ms=1010.5 held=under
+  client abandoned #6 — the budget fired
+  closed #6 outcome=abandoned held_ms=1014.9 held=under

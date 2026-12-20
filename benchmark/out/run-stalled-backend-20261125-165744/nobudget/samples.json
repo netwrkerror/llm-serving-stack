@@ -1,0 +1,66 @@
+{
+  "conditions": {
+    "requests": 4,
+    "concurrency": 4,
+    "max_tokens": 120,
+    "model": "llama3.2:1b",
+    "kill_after": 0.0,
+    "kill_port": 11434,
+    "killed_at": null,
+    "kill_note": "not scheduled",
+    "kill_pid": null,
+    "wall": 16.477961417054757,
+    "label": "nobudget",
+    "wall_clock": "2026-11-25T16:58:22-0700"
+  },
+  "samples": [
+    {
+      "index": 0,
+      "started_at": 0.05453679198399186,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 15.3172207090538,
+      "e2e": 16.317762749968097,
+      "tokens": 79,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 1,
+      "started_at": 0.07886279211379588,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 15.271115999901667,
+      "e2e": 16.13656899984926,
+      "tokens": 67,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 2,
+      "started_at": 0.07920220890082419,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 15.292750708060339,
+      "e2e": 16.253428125055507,
+      "tokens": 75,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 3,
+      "started_at": 0.0794606669805944,
+      "backend": "openai",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 15.269942707847804,
+      "e2e": 16.398352707969025,
+      "tokens": 92,
+      "error": null,
+      "spans_kill": false
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+# Files in this run that are not committed as text.
+# The rule: run files go in git as text; anything binary, or over 1 MB after
+# gzip, is published as a release asset instead and recorded here with its
+# SHA-256 so the committed text can be tied to the bytes it describes.
+
+limit_bytes_after_gzip: 1048576
+assets: 51
+
+path: prometheus-snapshot/01M7H5FKHKJZRNN749C4AJPSE9/chunks/000001
+  bytes: 285120
+  gzip_bytes: 97215
+  reason: binary
+  sha256: 7be441f9feef5591fca251ee22c0673225a07317c30f32e8855e93b8e9c91a06
+path: prometheus-snapshot/01M7H5FKHKJZRNN749C4AJPSE9/index
+  bytes: 9921
+  gzip_bytes: 2803
+  reason: binary
+  sha256: 2cb8e6f71d52ade70a07d88ef14960a0de5d6c6d000fe3cd4f3d5a479bd3ab52
+path: prometheus-snapshot/01M7H5FKHKJZRNN749C4AJPSE9/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7JMY3RJRZ0HRGDB524ATTH8/chunks/000001
+  bytes: 234867
+  gzip_bytes: 56608
+  reason: binary
+  sha256: d746c927272ee6f09ac99d4285cd30645b8ad8bb47ef69659b3a51d8e9712edb
+path: prometheus-snapshot/01M7JMY3RJRZ0HRGDB524ATTH8/index
+  bytes: 22542
+  gzip_bytes: 6515
+  reason: binary
+  sha256: f81af3fbe9a06733957af72e7895b1bac0457b3b571b2578ce2523c212f9f417
+path: prometheus-snapshot/01M7JMY3RJRZ0HRGDB524ATTH8/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7MTGWB345SXQA5HX5ZNEYKM/chunks/000001
+  bytes: 658146
+  gzip_bytes: 132255
+  reason: binary
+  sha256: 7d0b01acf76464d7f1eaf3227665d910b5e2bda3f2906ff532362b37bda399a6
+path: prometheus-snapshot/01M7MTGWB345SXQA5HX5ZNEYKM/index
+  bytes: 33187
+  gzip_bytes: 7684
+  reason: binary
+  sha256: 930157810b671e0e609b16702cfbf7421bd01738a58f0f721c34b07fe35c6255
+path: prometheus-snapshot/01M7MTGWB345SXQA5HX5ZNEYKM/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7PGQT1Z86PMHWRTJFTJ7E8X/chunks/000001
+  bytes: 253558
+  gzip_bytes: 82991
+  reason: binary
+  sha256: 0bd094dc60021b9a4f47336a7f65f099cbd0318ef0cf15983fa8e91cf23d7b62
+path: prometheus-snapshot/01M7PGQT1Z86PMHWRTJFTJ7E8X/index
+  bytes: 8817
+  gzip_bytes: 2227
+  reason: binary
+  sha256: 45baace9234f0d2e3c602b4a1dfc89fccd3b8324019a42907fd3a9359ca2717e
+path: prometheus-snapshot/01M7PGQT1Z86PMHWRTJFTJ7E8X/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7RHH2TPY9036397EFXSAFZE/chunks/000001
+  bytes: 96094
+  gzip_bytes: 30758
+  reason: binary
+  sha256: 12112026bc29ea81e52318c7e4147cc45564c85646b34e1ae204b748f76f1cd9
+path: prometheus-snapshot/01M7RHH2TPY9036397EFXSAFZE/index
+  bytes: 5413
+  gzip_bytes: 1715
+  reason: binary
+  sha256: 7d2df6b3aa08a44ef68168721fef790b9d3950fd453aa567d76d3a02137b1b23
+path: prometheus-snapshot/01M7RHH2TPY9036397EFXSAFZE/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7TJRNW6RXFX2R3C8780JQ78/chunks/000001
+  bytes: 90231
+  gzip_bytes: 29105
+  reason: binary
+  sha256: 10c070c9007336891edafeb994f9b08ceba4b58960664678d883e66e8ff6e52f
+path: prometheus-snapshot/01M7TJRNW6RXFX2R3C8780JQ78/index
+  bytes: 5413
+  gzip_bytes: 1717
+  reason: binary
+  sha256: 5456b02039a56adb2ec729354e417669e14ab03c3b7bd1e1b98c13d25b91acb9
+path: prometheus-snapshot/01M7TJRNW6RXFX2R3C8780JQ78/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7WFRJ3S9B5PSN5J3DEVJTN1/chunks/000001
+  bytes: 141350
+  gzip_bytes: 44351
+  reason: binary
+  sha256: 6a21530281c320f54a103dfb2451d0540464353162cee5b8c6804cc287a680a9
+path: prometheus-snapshot/01M7WFRJ3S9B5PSN5J3DEVJTN1/index
+  bytes: 6809
+  gzip_bytes: 1977
+  reason: binary
+  sha256: bf3fce350eb5dec9bde98032496d5e17b6d3c05497d7af0a343fdf211f6e6cad
+path: prometheus-snapshot/01M7WFRJ3S9B5PSN5J3DEVJTN1/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M836TZRT7D30SYKE3ZP6KBD3/chunks/000001
+  bytes: 26515
+  gzip_bytes: 9082
+  reason: binary
+  sha256: e134522dc759332ec9582aa6630cb6744be3dd6f48b36e79cb7e32eefccecddf
+path: prometheus-snapshot/01M836TZRT7D30SYKE3ZP6KBD3/index
+  bytes: 4129
+  gzip_bytes: 1630
+  reason: binary
+  sha256: 0f64bd246a3de16ad8b675fe13a613f2637bda51c7d7bb8892dc55c3dfa30cfe
+path: prometheus-snapshot/01M836TZRT7D30SYKE3ZP6KBD3/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M83KRE5XHY4ZB9C1K869691P/chunks/000001
+  bytes: 62979
+  gzip_bytes: 18945
+  reason: binary
+  sha256: 1e34a724fc27c56e6b07a2fa24a236850878856df987cc5d2d9994f26c6071cb
+path: prometheus-snapshot/01M83KRE5XHY4ZB9C1K869691P/index
+  bytes: 5485
+  gzip_bytes: 1857
+  reason: binary
+  sha256: 5897bafcd23fcfcef5dadfbff659507118ce2ffa2c5cbe6bb523efd825c5d479
+path: prometheus-snapshot/01M83KRE5XHY4ZB9C1K869691P/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M848VJBRB9SRS4EZ2ZV49AH0/chunks/000001
+  bytes: 182201
+  gzip_bytes: 49654
+  reason: binary
+  sha256: 4fd3893d0fa41db7df45d0d3e534056b7909479ae67aa2fd8e00b11a1c6d67de
+path: prometheus-snapshot/01M848VJBRB9SRS4EZ2ZV49AH0/index
+  bytes: 12669
+  gzip_bytes: 4315
+  reason: binary
+  sha256: daf2dd8e1ec39731a6cb8713d4c9a82d896f0433ea0e5a0ff7363740aa366709
+path: prometheus-snapshot/01M848VJBRB9SRS4EZ2ZV49AH0/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M861K91C8H8HP3D2D949BM44/chunks/000001
+  bytes: 86426
+  gzip_bytes: 27449
+  reason: binary
+  sha256: a56e53ea9088f5401c86f39e08df665026b58cc3c3b8b2d3ff15ca4256745529
+path: prometheus-snapshot/01M861K91C8H8HP3D2D949BM44/index
+  bytes: 5457
+  gzip_bytes: 1707
+  reason: binary
+  sha256: 13dede8083894c91368695cebe7d81a529d615eda89e13b984d17957b3ec0b24
+path: prometheus-snapshot/01M861K91C8H8HP3D2D949BM44/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M885M6ZGEXEWK67G2N8PV04S/chunks/000001
+  bytes: 94900
+  gzip_bytes: 30145
+  reason: binary
+  sha256: 5bfd7a5ab0885e2065d1f9ce3abb77b2009f73a716a2f62d2ccafc689ddc5146
+path: prometheus-snapshot/01M885M6ZGEXEWK67G2N8PV04S/index
+  bytes: 6109
+  gzip_bytes: 1776
+  reason: binary
+  sha256: ce2711ea7cab86c380ba1c1a0aaca991c94400e9dce46b3b85e3d427498d30be
+path: prometheus-snapshot/01M885M6ZGEXEWK67G2N8PV04S/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M8A1RCJSG7872QGAK1FA0KEK/chunks/000001
+  bytes: 178635
+  gzip_bytes: 62249
+  reason: binary
+  sha256: eabba3ef8f35cf05d636210fc3b35b4a97731ee089185dbe873f66c898a62f65
+path: prometheus-snapshot/01M8A1RCJSG7872QGAK1FA0KEK/index
+  bytes: 12942
+  gzip_bytes: 3924
+  reason: binary
+  sha256: d90047139691cc53564a5195f65b42d0922f1a70647905a91f5d39315abdfbae
+path: prometheus-snapshot/01M8A1RCJSG7872QGAK1FA0KEK/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M8A8WQ6X49XCPNC4TMREB9MP/chunks/000001
+  bytes: 24807
+  gzip_bytes: 8243
+  reason: binary
+  sha256: d903685710f0090c077c8ba1180c5312f4a29887b734c119c3435ca6d0f1ef2b
+path: prometheus-snapshot/01M8A8WQ6X49XCPNC4TMREB9MP/index
+  bytes: 3425
+  gzip_bytes: 1375
+  reason: binary
+  sha256: 3e1096fe0cda1938a3596b0e37358cc64c2f12e33b38eea32b16bd981ec6e8e9
+path: prometheus-snapshot/01M8A8WQ6X49XCPNC4TMREB9MP/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M8AFNBQEJEWQM0YYDDHW8DY7/chunks/000001
+  bytes: 6101
+  gzip_bytes: 1800
+  reason: binary
+  sha256: 68773bdea32b7d1f3652a42d2a62b59f089f80c8eacd96107bff01f3c54e7da6
+path: prometheus-snapshot/01M8AFNBQEJEWQM0YYDDHW8DY7/index
+  bytes: 3069
+  gzip_bytes: 1232
+  reason: binary
+  sha256: 16daae4dc1e51971c5101a0e57f2c3fd93d1ece156a66bc8189e5c2d187f9553
+path: prometheus-snapshot/01M8AFNBQEJEWQM0YYDDHW8DY7/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M8AFNBRBC9N92HW82788QA7X/chunks/000001
+  bytes: 22104
+  gzip_bytes: 7347
+  reason: binary
+  sha256: b086b0dc5710c4f24222bb9abc8193a61600e1e608331deb968716e17e4f678e
+path: prometheus-snapshot/01M8AFNBRBC9N92HW82788QA7X/index
+  bytes: 3421
+  gzip_bytes: 1368
+  reason: binary
+  sha256: 75191ccb09464b876e2fc4d56d449900956e90442d7360ac94790ec0f013f56f
+path: prometheus-snapshot/01M8AFNBRBC9N92HW82788QA7X/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M8AJ66DJTPYBJK27Z9DYMBJ7/chunks/000001
+  bytes: 47748
+  gzip_bytes: 15434
+  reason: binary
+  sha256: aa87eac5c9ff8cbc161bd733c614574794e97e3c31038cae4cbb419f99016179
+path: prometheus-snapshot/01M8AJ66DJTPYBJK27Z9DYMBJ7/index
+  bytes: 10949
+  gzip_bytes: 3792
+  reason: binary
+  sha256: 0680cb56181b64ef0d99ce73c390e0f81b8db7028b1741a5f37e6b278bf185b9
+path: prometheus-snapshot/01M8AJ66DJTPYBJK27Z9DYMBJ7/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb

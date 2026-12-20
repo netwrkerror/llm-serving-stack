@@ -1,0 +1,90 @@
+{
+  "conditions": {
+    "requests": 6,
+    "concurrency": 4,
+    "max_tokens": 120,
+    "model": "llama3.2:1b",
+    "kill_after": 0.0,
+    "kill_port": 11434,
+    "killed_at": null,
+    "kill_note": "not scheduled",
+    "kill_pid": null,
+    "wall": 6.257678458001465,
+    "label": "control",
+    "wall_clock": "2026-11-25T16:45:50-0700"
+  },
+  "samples": [
+    {
+      "index": 0,
+      "started_at": 0.06122379098087549,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 0.31786224991083145,
+      "e2e": 1.294829208869487,
+      "tokens": 76,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 1,
+      "started_at": 0.09224041597917676,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 2.3149787918664515,
+      "e2e": 3.236058416776359,
+      "tokens": 68,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 2,
+      "started_at": 0.09270029095932841,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 3.312966083874926,
+      "e2e": 4.261582375038415,
+      "tokens": 78,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 3,
+      "started_at": 0.09296400006860495,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.2788189169950783,
+      "e2e": 2.2959576670546085,
+      "tokens": 82,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 4,
+      "started_at": 1.356125791091472,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 3.0127691249363124,
+      "e2e": 3.7618503749836236,
+      "tokens": 68,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 5,
+      "started_at": 2.388977790949866,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 2.7409222088754177,
+      "e2e": 3.864808209007606,
+      "tokens": 81,
+      "error": null,
+      "spans_kill": false
+    }
+  ]
+}

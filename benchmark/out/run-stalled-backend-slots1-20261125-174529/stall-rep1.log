@@ -1,0 +1,74 @@
+stall server on 127.0.0.1:11436 | stall_seconds=0.0 | under_ms=2000.0 | stalls on /api/chat, /api/generate, /v1/chat/completions
+  accepted #1 on /api/chat — stalling forever
+  client abandoned #1 — the budget fired
+  closed #1 outcome=abandoned held_ms=1034.3 held=under
+  accepted #2 on /api/chat — stalling forever
+  client abandoned #2 — the budget fired
+  closed #2 outcome=abandoned held_ms=1021.1 held=under
+  accepted #3 on /api/chat — stalling forever
+  client abandoned #3 — the budget fired
+  closed #3 outcome=abandoned held_ms=1016.7 held=under
+  accepted #4 on /api/chat — stalling forever
+  client abandoned #4 — the budget fired
+  closed #4 outcome=abandoned held_ms=1025.0 held=under
+  accepted #5 on /api/chat — stalling forever
+  client abandoned #5 — the budget fired
+  closed #5 outcome=abandoned held_ms=1015.2 held=under
+  accepted #6 on /api/chat — stalling forever
+  client abandoned #6 — the budget fired
+  closed #6 outcome=abandoned held_ms=1021.3 held=under
+  accepted #7 on /api/chat — stalling forever
+  client abandoned #7 — the budget fired
+  closed #7 outcome=abandoned held_ms=1016.6 held=under
+  accepted #8 on /api/chat — stalling forever
+  client abandoned #8 — the budget fired
+  closed #8 outcome=abandoned held_ms=1013.5 held=under
+  accepted #9 on /api/chat — stalling forever
+  client abandoned #9 — the budget fired
+  closed #9 outcome=abandoned held_ms=1027.5 held=under
+  accepted #10 on /api/chat — stalling forever
+  client abandoned #10 — the budget fired
+  closed #10 outcome=abandoned held_ms=1004.0 held=under
+  accepted #11 on /api/chat — stalling forever
+  client abandoned #11 — the budget fired
+  closed #11 outcome=abandoned held_ms=1022.4 held=under
+  accepted #12 on /api/chat — stalling forever
+  client abandoned #12 — the budget fired
+  closed #12 outcome=abandoned held_ms=1018.4 held=under
+  accepted #13 on /api/chat — stalling forever
+  client abandoned #13 — the budget fired
+  closed #13 outcome=abandoned held_ms=1026.1 held=under
+  accepted #14 on /api/chat — stalling forever
+  client abandoned #14 — the budget fired
+  closed #14 outcome=abandoned held_ms=1014.8 held=under
+  accepted #15 on /api/chat — stalling forever
+  client abandoned #15 — the budget fired
+  closed #15 outcome=abandoned held_ms=1011.0 held=under
+  accepted #16 on /api/chat — stalling forever
+  client abandoned #16 — the budget fired
+  closed #16 outcome=abandoned held_ms=1018.5 held=under
+  accepted #17 on /api/chat — stalling forever
+  client abandoned #17 — the budget fired
+  closed #17 outcome=abandoned held_ms=1003.7 held=under
+  accepted #18 on /api/chat — stalling forever
+  client abandoned #18 — the budget fired
+  closed #18 outcome=abandoned held_ms=1016.0 held=under
+  accepted #19 on /api/chat — stalling forever
+  client abandoned #19 — the budget fired
+  closed #19 outcome=abandoned held_ms=1007.0 held=under
+  accepted #20 on /api/chat — stalling forever
+  client abandoned #20 — the budget fired
+  closed #20 outcome=abandoned held_ms=1000.9 held=under
+  accepted #21 on /api/chat — stalling forever
+  client abandoned #21 — the budget fired
+  closed #21 outcome=abandoned held_ms=1020.3 held=under
+  accepted #22 on /api/chat — stalling forever
+  client abandoned #22 — the budget fired
+  closed #22 outcome=abandoned held_ms=1028.0 held=under
+  accepted #23 on /api/chat — stalling forever
+  client abandoned #23 — the budget fired
+  closed #23 outcome=abandoned held_ms=1011.4 held=under
+  accepted #24 on /api/chat — stalling forever
+  client abandoned #24 — the budget fired
+  closed #24 outcome=abandoned held_ms=1010.3 held=under
+stall server stopping | accepted=24 answered=0 abandoned=24 held_under=24 held_over=0 open_at_shutdown=0 | held_ms p50=1016.7 min=1000.9 max=1034.3

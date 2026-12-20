@@ -1,0 +1,90 @@
+fallback under load | n=6 c=4 reps=1 kill_after=5s
+host: arm64 | Apple M5 Pro
+ollama: ollama version is 0.32.5 | python: Python 3.12.4
+model=llama3.2:1b OLLAMA_NUM_PARALLEL=4
+run id: run-fallback-20261116-171824
+git HEAD: c454da4
+QUICK mode: n=6 reps=1, results are not publishable
+
+=== 1. Same Rosetta guard as the other runners ===
+  shell arch: arm64
+
+=== 2. Stop the menu-bar app and any running servers ===
+  clear
+
+=== 3. Launch both Ollama servers ===
+  11434 up
+  11435 up
+
+=== 4. Confirm both are on Metal and got the setting ===
+  ollama-primary.log: OLLAMA_NUM_PARALLEL:4 library=Metal
+  ollama-secondary.log: OLLAMA_NUM_PARALLEL:4 library=Metal
+
+=== 5. Warm both servers ===
+  11434 warm
+  11435 warm
+
+=== 6. Refuse to run if a stray server owns the gateway port ===
+
+=== 7. Bring the stack up with the fast tier as a two-backend chain ===
+ Container llm-serving-stack-jaeger-init-1 Exited 
+ Container llm-serving-stack-gateway-1 Starting 
+ Container llm-serving-stack-gateway-1 Started 
+ Container llm-serving-stack-gateway-1 Restarting 
+ Container llm-serving-stack-gateway-1 Started 
+  {"status":"ok","backend":"http://host.docker.internal:11434","backend_kind":"ollama","backends":{"ollama":true,"openai":true},"tiers":{"fast":"ollama:llama3.2:1b","balanced":"ollama:llama3.2:1b","powerful":"ollama:llama3.2:1b"},"queue_slots":4}
+  chain: ollama:llama3.2:1b,openai:llama3.2:1b
+
+=== 8. Warm-up through the gateway ===
+  ok
+
+=== 9.1  repeat 1/1 — at capacity, primary killed after 5s ===
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 4  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 6 requests, concurrency 4
+  6 requests | stream | concurrency=4
+----------------------------------------------------------------
+  success       : 6/6
+  wall time     : 2.31s
+  throughput    : 2.60 req/s
+  latency p50   : 1.25s
+  latency p95   : 1.34s
+  total tokens  : 467  (backend usage)
+  tokens/sec    : 202.4
+  TTFT p50      : 0.226s
+  TTFT p95      : 0.244s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+
+  [killer] killing primary pid 27997 at +5s
+
+  --- repeat 1: fallbacks ---
+  (no new fallback series)
+  backend_fallback log lines: 0
+  request_failed log lines:   0
+
+=== 10. Confirm no fallback happened after the first byte ===
+  rep1: fallbacks=0 in-band failures=0
+  (zero fallbacks after first byte is enforced by construction: the only call site
+   is _open_first_chunk / _generate_with_fallback, both before any yield to the client)
+
+=== 11. Export this run's Prometheus data ===
+ llm-serving-stack-prometheus-1 Copying llm-serving-stack-prometheus-1:/prometheus/snapshots/20261117T001848Z-57367ee097f6452d to <repo>/benchmark/out/run-fallback-20261116-171824/prometheus-snapshot
+ llm-serving-stack-prometheus-1 Copied llm-serving-stack-prometheus-1:/prometheus/snapshots/20261117T001848Z-57367ee097f6452d to <repo>/benchmark/out/run-fallback-20261116-171824/prometheus-snapshot
+  exported to <repo>/benchmark/out/run-fallback-20261116-171824/prometheus-snapshot
+
+=== 12. Restore the default stack ===
+ Container llm-serving-stack-gateway-1 Started 
+  single Ollama back on 11434, gateway back to shipped config
+
+=== done ===
+run dir: <repo>/benchmark/out/run-fallback-20261116-171824

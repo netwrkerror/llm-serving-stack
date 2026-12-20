@@ -770,6 +770,19 @@ def _completion_tokens(meta: dict, delta_count: int) -> int:
     return delta_count
 
 
+# Backends report the stop reason in their own vocabulary. Converse's are mapped; the
+# OpenAI protocol's and Ollama's already use these names.
+_FINISH_REASONS = {"end_turn": "stop", "max_tokens": "length", "stop_sequence": "stop",
+                   "content_filtered": "content_filter"}
+
+
+def _finish_reason(meta: dict) -> str:
+    reason = (meta or {}).get("finish_reason")
+    if not reason:
+        return "stop"
+    return _FINISH_REASONS.get(reason, reason)
+
+
 class _UpstreamFailure(Exception):
     """A backend failure that happened before any bytes were sent to the client,
     so it can still be reported as a real HTTP status."""
@@ -1116,7 +1129,10 @@ async def _stream_response(req: ChatCompletionRequest, tier: str, arrival: float
                             "id": f"chatcmpl-{uuid.uuid4().hex[:8]}",
                             "object": "chat.completion.chunk",
                             "model": model,
-                            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                            # The backend's reason when it gave one ("length" when
+                            # max_tokens cut the answer off), "stop" only as the default.
+                            "choices": [{"index": 0, "delta": {},
+                                         "finish_reason": _finish_reason(meta)}],
                         }
                         yield f"data: {json.dumps(final)}\n\n"
 

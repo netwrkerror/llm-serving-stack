@@ -1,0 +1,68 @@
+# Files in this run that are not committed as text.
+# The rule: run files go in git as text; anything binary, or over 1 MB after
+# gzip, is published as a release asset instead and recorded here with its
+# SHA-256 so the committed text can be tied to the bytes it describes.
+
+limit_bytes_after_gzip: 1048576
+assets: 12
+
+path: prometheus-snapshot/01M7FEJFGP54QGCQXW84YM6QKZ/chunks/000001
+  bytes: 206399
+  gzip_bytes: 69880
+  reason: binary
+  sha256: f8537011fc7413644d431d24253f6aee4085cadc39ee210d53f9f342bfcb1143
+path: prometheus-snapshot/01M7FEJFGP54QGCQXW84YM6QKZ/index
+  bytes: 8001
+  gzip_bytes: 2349
+  reason: binary
+  sha256: 1d7832d1dddcdc6800b45dcf876e9b79d4e2d54481319f376efa8d41afe71ae7
+path: prometheus-snapshot/01M7FEJFGP54QGCQXW84YM6QKZ/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7G2SSKEPAVWZEZ7GJ4BFKFD/chunks/000001
+  bytes: 28928
+  gzip_bytes: 10750
+  reason: binary
+  sha256: 97425dae08fd05ebbc441b8f48b5d79c74674649d7fbd7c95f36db32b50de65b
+path: prometheus-snapshot/01M7G2SSKEPAVWZEZ7GJ4BFKFD/index
+  bytes: 4461
+  gzip_bytes: 1737
+  reason: binary
+  sha256: 40f77d51b5edf6e4f3a537c12acae13c2db29fdcbb6a1cb04d29d60ca6c5e36c
+path: prometheus-snapshot/01M7G2SSKEPAVWZEZ7GJ4BFKFD/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7G2SSM44ZW8AG7XH0144TQB/chunks/000001
+  bytes: 1396
+  gzip_bytes: 475
+  reason: binary
+  sha256: 86df1d89e806cd621eb36527040da2936d92e2e884af5ec33478d2de63b693bd
+path: prometheus-snapshot/01M7G2SSM44ZW8AG7XH0144TQB/index
+  bytes: 3773
+  gzip_bytes: 1491
+  reason: binary
+  sha256: 2e77060576174cd23afb5c007f3b04d5db0d46727cbd9881d4910bd54b5a27cf
+path: prometheus-snapshot/01M7G2SSM44ZW8AG7XH0144TQB/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb
+path: prometheus-snapshot/01M7G2Z1JQV53JXYEBYWHQ82AY/chunks/000001
+  bytes: 19066
+  gzip_bytes: 6801
+  reason: binary
+  sha256: 7a362f94543b8d03e067a49c80c1ae111fe47dab41154058cc0b15e3f5476e98
+path: prometheus-snapshot/01M7G2Z1JQV53JXYEBYWHQ82AY/index
+  bytes: 10157
+  gzip_bytes: 3446
+  reason: binary
+  sha256: b87168086a593eaf2470f6874fe397b187e8fe4658b63ef56967baeb9d61d94d
+path: prometheus-snapshot/01M7G2Z1JQV53JXYEBYWHQ82AY/tombstones
+  bytes: 9
+  gzip_bytes: 27
+  reason: binary
+  sha256: abef5b6f54ecd8bf74c648edd3fd3f3044587f7f4539ad7eb283571b209914fb

@@ -1,0 +1,2 @@
+llm_requests_total{model="llama3.2:1b",status="success",stream="true"} 6.0
+llm_fallbacks_total{from_kind="ollama",reason="first_byte_timeout",tier="fast",to_kind="openai"} 6.0

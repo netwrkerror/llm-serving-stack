@@ -1,0 +1,11 @@
+=== conditions ===
+date: 2026-11-16 17:42:50 MST
+arch: arm64 | Apple M5 Pro
+ollama: ollama version is 0.32.5 | NUM_PARALLEL: OLLAMA_NUM_PARALLEL:4
+compute: library=Metal
+git HEAD: 1bad7ca
+prompts commit: 1bad7ca
+swap before: total = 15360.00M  used = 14672.50M  free = 687.50M  (encrypted)
+resident before: {"models":[]}
+swap after: total = 19456.00M  used = 18224.25M  free = 1231.75M  (encrypted)
+resident after: llama3.1:8b

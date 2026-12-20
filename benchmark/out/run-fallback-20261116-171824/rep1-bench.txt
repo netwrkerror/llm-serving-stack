@@ -1,0 +1,26 @@
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 4  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 6 requests, concurrency 4
+  6 requests | stream | concurrency=4
+----------------------------------------------------------------
+  success       : 6/6
+  wall time     : 2.31s
+  throughput    : 2.60 req/s
+  latency p50   : 1.25s
+  latency p95   : 1.34s
+  total tokens  : 467  (backend usage)
+  tokens/sec    : 202.4
+  TTFT p50      : 0.226s
+  TTFT p95      : 0.244s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+

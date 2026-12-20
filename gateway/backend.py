@@ -132,7 +132,11 @@ class OllamaBackend:
                 done = data.get("done", False)
                 if token:
                     token_count += 1
-                meta = {"timings": _extract_timings(data), "usage": _extract_usage(data)} if done else {}
+                meta = {}
+                if done:
+                    meta = {"timings": _extract_timings(data), "usage": _extract_usage(data),
+                            # Ollama reports why it stopped ("stop" | "length" | ...).
+                            "finish_reason": data.get("done_reason")}
                 yield token, done, token_count, meta
                 if done:
                     break
@@ -197,6 +201,7 @@ class OpenAICompatBackend:
 
         token_count = 0
         usage: dict = {}
+        finish_reason: str | None = None
         async with self.client.stream("POST", "/chat/completions", json=payload) as resp:
             resp.raise_for_status()
             async for line in resp.aiter_lines():
@@ -215,6 +220,7 @@ class OpenAICompatBackend:
 
                 choices = data.get("choices") or []
                 if not choices:
+                    # The usage-only chunk: empty choices, usage above. Keep reading.
                     continue
                 delta = choices[0].get("delta") or {}
                 token = delta.get("content") or ""
@@ -222,9 +228,15 @@ class OpenAICompatBackend:
                     token_count += 1
                     yield token, False, token_count, {}
                 if choices[0].get("finish_reason"):
-                    break
+                    # Do NOT stop here. With stream_options.include_usage the server sends
+                    # usage in a *separate* chunk after this one, then [DONE]. The first
+                    # version of this loop broke here, so usage never arrived, the gateway's
+                    # token metrics silently fell back to counting deltas, and the client
+                    # saw a hardcoded finish_reason. Measured against vLLM 0.35.0 in Part 3.
+                    finish_reason = choices[0]["finish_reason"]
 
-        yield "", True, token_count, {"timings": {}, "usage": usage}
+        yield "", True, token_count, {"timings": {}, "usage": usage,
+                                      "finish_reason": finish_reason}
 
     async def close(self) -> None:
         await self.client.aclose()
@@ -435,6 +447,7 @@ class BedrockBackend:
 
         token_count = 0
         usage: dict = {}
+        finish_reason: str | None = None
         stream = resp["stream"]
         try:
             async for event in stream:
@@ -447,8 +460,11 @@ class BedrockBackend:
                     reported = event["metadata"].get("usage", {}) or {}
                     if reported:
                         usage = _converse_usage(reported)
-                # messageStart / contentBlockStop / messageStop carry no text and no
-                # usage. messageStop is not treated as the end: metadata follows it.
+                elif "messageStop" in event:
+                    # Converse's vocabulary (end_turn, max_tokens, ...); main.py maps it.
+                    finish_reason = event["messageStop"].get("stopReason")
+                # messageStart / contentBlockStop carry no text and no usage.
+                # messageStop is not treated as the end: metadata follows it.
         finally:
             # Closing the event stream closes the underlying connection, which is the
             # whole reason this backend is async. Without it, a disconnect would leave
@@ -459,7 +475,8 @@ class BedrockBackend:
                 if inspect.isawaitable(result):
                     await result
 
-        yield "", True, token_count, {"timings": {}, "usage": usage}
+        yield "", True, token_count, {"timings": {}, "usage": usage,
+                                      "finish_reason": finish_reason}
 
     async def close(self) -> None:
         if self._stack is not None:

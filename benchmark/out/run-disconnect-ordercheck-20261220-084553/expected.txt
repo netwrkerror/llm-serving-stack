@@ -1,0 +1,5 @@
+Ollama on Metal, not a CPU fallback	/tmp/ollama_p4.log	library=Metal	1
+Ollama NOT on a CPU-only build	/tmp/ollama_p4.log	library=cpu	0
+OLLAMA_NUM_PARALLEL reached the server	/tmp/ollama_p4.log	OLLAMA_NUM_PARALLEL:4	1
+the shell was not running translated	benchmark/out/run-disconnect-ordercheck-20261220-084553/transcript.txt	shell arch: arm64	1
+both cells produced a report	benchmark/out/run-disconnect-ordercheck-20261220-084553/c1/report.txt	requests disconnected	1

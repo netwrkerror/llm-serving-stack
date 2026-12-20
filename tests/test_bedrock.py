@@ -510,3 +510,20 @@ def test_completion_tokens_agrees_with_deltas_on_ollama():
     """On Ollama one delta is one token, so eval_count equals the chunk count and
     this change cannot move Part 1's numbers."""
     assert main._completion_tokens({"usage": {"completion_tokens": 58}}, 58) == 58
+
+
+def test_stop_reason_is_carried_as_finish_reason():
+    """Converse says why it stopped in messageStop. The gateway maps end_turn -> stop and
+    max_tokens -> length instead of hardcoding "stop" for every backend."""
+    from gateway import main as gw_main
+
+    tuples, _ = collect([
+        {"contentBlockDelta": {"delta": {"text": "x"}}},
+        {"messageStop": {"stopReason": "max_tokens"}},
+        {"metadata": {"usage": {"inputTokens": 1, "outputTokens": 1, "totalTokens": 2}}},
+    ])
+    _, done, _, meta = tuples[-1]
+    assert done and meta["finish_reason"] == "max_tokens"
+    assert gw_main._finish_reason(meta) == "length"
+    _, _, _, meta = collect(TYPICAL_EVENTS)[0][-1]
+    assert gw_main._finish_reason(meta) == "stop"

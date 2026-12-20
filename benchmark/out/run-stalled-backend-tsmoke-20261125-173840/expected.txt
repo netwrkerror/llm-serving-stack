@@ -1,0 +1,15 @@
+the secondary was on Metal	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/ollama-secondary.log	library=Metal	1
+the secondary was not CPU-only	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/ollama-secondary.log	library=cpu	0
+the stall server accepted requests	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-rep1.log	accepted #	6
+it stalled rather than answering	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-rep1.log	stalling forever	6
+the nobudget arm ran with no budget	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/transcript.txt	nobudget arm: budget unset	1
+the budget arm ran with the budget set	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/transcript.txt	budget arm: 1.0s	1
+every budget-arm request fell back	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/transcript.txt	fell back  *6	1
+and none of them failed	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/transcript.txt	failed  *0	1
+the gateway ran at the slot count asked for	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/transcript.txt	"queue_slots":4	1
+every budget-arm connection closed	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-rep1.log	client abandoned #	6
+and each within 2000ms of being accepted	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-rep1.log	held=under	6
+no budget-arm connection was held longer	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-rep1.log	held=over	0
+no-budget connections were held to the timeout	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-nobudget.log	held=over	4
+none of them closed early	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-nobudget.log	held=under	0
+the interval report was written	<repo>/benchmark/out/run-stalled-backend-tsmoke-20261125-173840/stall-intervals.txt	held_ms	1

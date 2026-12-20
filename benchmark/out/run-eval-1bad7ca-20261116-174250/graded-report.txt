@@ -1,0 +1,96 @@
+eval report | run run-eval-1bad7ca-20261116-174250
+eval set @ 1bad7ca | temperature=0 | max_tokens=256
+graders: author 56/56, claude-session 56/56
+reported column: author
+agreement: 55/56 items where both graders have a verdict
+
+reasoning — all 10, mechanical checks plus hand-graded rubrics
+tier      model             mechanical   rubric   total    rate
+---------------------------------------------------------------
+fast      llama3.2:1b              0/2      0/8    0/10      0%
+balanced  llama3.1:8b              1/2      4/8    5/10     50%
+
+code — content correct vs output instruction followed
+tier      model             content   format  mechanical
+--------------------------------------------------------
+fast      llama3.2:1b          7/10     9/10        7/10
+balanced  llama3.1:8b         10/10     8/10        6/10
+
+'mechanical' is what the committed regex/json check said. It is not a third
+opinion: where it disagrees with content+format, the check is the thing that is
+wrong, and the per-prompt reasons in grades.jsonl say how.
+
+factual — mechanical only, no hand grading needed
+tier      model              passed    rate
+-------------------------------------------
+fast      llama3.2:1b          6/10     60%
+balanced  llama3.1:8b          9/10     90%
+
+disagreements between author and claude-session — 1 items
+  code-02 [fast] content: author=FAIL, claude-session=pass
+      author: from typing import Add doesn't exist, so the code doesn't import
+      claude-session: The requested signature is correct, body omitted.
+
+per prompt
+id        category   tier      mech   content  format  rubric  
+---------------------------------------------------------------
+fact-01   factual    fast      pass   -        -       -       
+fact-02   factual    fast      pass   -        -       -       
+fact-03   factual    fast      FAIL   -        -       -       
+fact-04   factual    fast      FAIL   -        -       -       
+fact-05   factual    fast      FAIL   -        -       -       
+fact-06   factual    fast      FAIL   -        -       -       
+fact-07   factual    fast      pass   -        -       -       
+fact-08   factual    fast      pass   -        -       -       
+fact-09   factual    fast      pass   -        -       -       
+fact-10   factual    fast      pass   -        -       -       
+reason-01 reasoning  fast      FAIL   -        -       -       
+reason-02 reasoning  fast      FAIL   -        -       -       
+reason-03 reasoning  fast      -      -        -       FAIL    
+reason-04 reasoning  fast      -      -        -       FAIL    
+reason-05 reasoning  fast      -      -        -       FAIL    
+reason-06 reasoning  fast      -      -        -       FAIL    
+reason-07 reasoning  fast      -      -        -       FAIL    
+reason-08 reasoning  fast      -      -        -       FAIL    
+reason-09 reasoning  fast      -      -        -       FAIL    
+reason-10 reasoning  fast      -      -        -       FAIL    
+code-01   code       fast      FAIL   FAIL     pass    -       
+code-02   code       fast      pass   FAIL     FAIL    -       
+code-03   code       fast      pass   pass     pass    -       
+code-04   code       fast      FAIL   FAIL     pass    -       
+code-05   code       fast      pass   pass     pass    -       
+code-06   code       fast      pass   pass     pass    -       
+code-07   code       fast      pass   pass     pass    -       
+code-08   code       fast      FAIL   pass     pass    -       
+code-09   code       fast      pass   pass     pass    -       
+code-10   code       fast      pass   pass     pass    -       
+fact-01   factual    balanced  pass   -        -       -       
+fact-02   factual    balanced  pass   -        -       -       
+fact-03   factual    balanced  pass   -        -       -       
+fact-04   factual    balanced  pass   -        -       -       
+fact-05   factual    balanced  FAIL   -        -       -       
+fact-06   factual    balanced  pass   -        -       -       
+fact-07   factual    balanced  pass   -        -       -       
+fact-08   factual    balanced  pass   -        -       -       
+fact-09   factual    balanced  pass   -        -       -       
+fact-10   factual    balanced  pass   -        -       -       
+reason-01 reasoning  balanced  FAIL   -        -       -       
+reason-02 reasoning  balanced  pass   -        -       -       
+reason-03 reasoning  balanced  -      -        -       FAIL    
+reason-04 reasoning  balanced  -      -        -       pass    
+reason-05 reasoning  balanced  -      -        -       FAIL    
+reason-06 reasoning  balanced  -      -        -       pass    
+reason-07 reasoning  balanced  -      -        -       FAIL    
+reason-08 reasoning  balanced  -      -        -       FAIL    
+reason-09 reasoning  balanced  -      -        -       pass    
+reason-10 reasoning  balanced  -      -        -       pass    
+code-01   code       balanced  pass   pass     pass    -       
+code-02   code       balanced  pass   pass     pass    -       
+code-03   code       balanced  FAIL   pass     FAIL    -       
+code-04   code       balanced  FAIL   pass     pass    -       
+code-05   code       balanced  pass   pass     pass    -       
+code-06   code       balanced  pass   pass     pass    -       
+code-07   code       balanced  pass   pass     pass    -       
+code-08   code       balanced  FAIL   pass     pass    -       
+code-09   code       balanced  pass   pass     pass    -       
+code-10   code       balanced  FAIL   pass     FAIL    -       

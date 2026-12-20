@@ -1,0 +1,6 @@
+services:
+  gateway:
+    environment:
+      GATEWAY_MAX_CONCURRENT_REQUESTS: "1"
+      GATEWAY_GC_INTERVAL_SECONDS: "0"
+      GATEWAY_DIAG_STUCK_SECONDS: "0"

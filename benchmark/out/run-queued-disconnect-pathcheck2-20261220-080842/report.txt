@@ -1,0 +1,46 @@
+queued disconnect | arms=disconnect | disconnect pairs=3 | control pairs=3 | max_tokens A=400 B=32
+gateway slots=1, OLLAMA_NUM_PARALLEL=1 (B must queue behind A)
+wall clock: 2026-12-20 08:09:11 MST
+ollama log poll: 10 ms  (a cancel stamp trails Ollama's own write by up to one interval)
+clock offset probe: {'usable': True, 'samples': 25, 'offset_ms_best': 0.64, 'uncertainty_ms': 1.668, 'offset_ms_median': 0.671, 'offset_spread_ms': 14.334, 'rtt_min_ms': 3.336, 'method': 'NTP-style bracket via /health now_ms'}
+
+ORDERING per disconnect pair  (2,3,5 gateway clock | 4 host clock)
+ pair  A task   2 finally   3 aclose   5 B admit   4 cancel  B wait ms  B unattr
+--------------------------------------------------------------------------------
+    0      18         0.0       +0.7        +3.1      +10.8       60.8       2.5
+    1      67         0.0       +0.0        +2.6       +8.0       60.0       2.4
+    2     114         0.0       +0.0        +1.7      +14.4       60.0       2.4
+
+SUMMARY
+  disconnect pairs usable        3/3
+  control pairs usable           0/3
+  LATE pairs (slot held >10 s)   0/3  <-- none
+  slot held, max (ms)            60.8
+  slot-held distribution
+    <200 ms (normal)       3  ###
+    200 ms - 2 s           0  
+    2 - 10 s               0  
+    >10 s (the fault)      0  
+    every pair (ms): 61 60 60
+  pairs with both stamps         3
+  B admitted BEFORE A cancelled  3/3
+  gap B_admit - A_cancel (ms)    p50 -7.8  min -12.7  max -5.4
+  CROSS-CLOCK. offset 0.640 ms, uncertainty +/-1.668 ms,
+  plus up to 10 ms of log-poll lag on the cancel stamp,
+  which biases the cancel stamp LATE and so makes B look earlier than it was.
+  |p50 gap| 7.8 ms < poll 10 ms -> ORDERING NOT RESOLVED.
+  The clock-independent check below is what answers the question.
+  gaps larger than the offset uncertainty: 3/3  <- only these are individually resolvable
+  aclose() duration (ms)         p50 0.003  max 0.633
+  finally -> B admitted (ms)     p50 2.6  max 3.1  (same clock, reliable)
+
+THE CLOCK-INDEPENDENT CHECK — B's ollama.unattributed_ms
+  Ollama's own accounting of time B spent waiting inside Ollama.
+  disconnect  n=3   p50 2.4 ms   min 2.4   max 2.5
+  control     no values
+
+B's gateway queue wait
+  disconnect  n=3   p50 60.0 ms   max 60.8
+
+LATE FINALIZATION: 0 disconnect pair(s) with no request_cancelled
+

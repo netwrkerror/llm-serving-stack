@@ -1,0 +1,90 @@
+{
+  "conditions": {
+    "requests": 6,
+    "concurrency": 4,
+    "max_tokens": 120,
+    "model": "llama3.2:1b",
+    "kill_after": 0.0,
+    "kill_port": 11434,
+    "killed_at": null,
+    "kill_note": "not scheduled",
+    "kill_pid": null,
+    "wall": 4.26023695897311,
+    "label": "control",
+    "wall_clock": "2026-11-25T16:44:19-0700"
+  },
+  "samples": [
+    {
+      "index": 0,
+      "started_at": 0.048552334075793624,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 0.7371182499919087,
+      "e2e": 1.3130592089146376,
+      "tokens": 69,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 1,
+      "started_at": 0.07305641705170274,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 2.1204251660965383,
+      "e2e": 2.749161666026339,
+      "tokens": 69,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 2,
+      "started_at": 0.07344362488947809,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 0.21580920787528157,
+      "e2e": 0.7031719998922199,
+      "tokens": 78,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 3,
+      "started_at": 0.07370362500660121,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 1.3024049999658018,
+      "e2e": 2.108325917040929,
+      "tokens": 81,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 4,
+      "started_at": 0.7766456669196486,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 2.056214625015855,
+      "e2e": 2.7546155001036823,
+      "tokens": 73,
+      "error": null,
+      "spans_kill": false
+    },
+    {
+      "index": 5,
+      "started_at": 1.3616886669769883,
+      "backend": "ollama",
+      "tier": "fast",
+      "status": 200,
+      "ttft": 2.1808733330108225,
+      "e2e": 2.8983780411072075,
+      "tokens": 79,
+      "error": null,
+      "spans_kill": false
+    }
+  ]
+}

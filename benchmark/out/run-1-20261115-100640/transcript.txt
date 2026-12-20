@@ -1,0 +1,290 @@
+benchmark suite | OLLAMA_NUM_PARALLEL=1 | model=llama3.2:1b
+host: arm64 | ollama: ollama version is 0.32.5 | python: Python 3.12.4
+run id: run-1-20261115-100640
+output: <repo>/benchmark/out/run-1-20261115-100640
+
+=== 1. Preserve whatever is already in Prometheus, then clear it ===
+  found unarchived series from: orphaned-20261115-100640
+ llm-serving-stack-prometheus-1 Copying llm-serving-stack-prometheus-1:/prometheus/snapshots/20261115T170640Z-15fa8efe491bab7f to <repo>/benchmark/out/orphaned-20261115-100640/prometheus-snapshot
+ llm-serving-stack-prometheus-1 Copied llm-serving-stack-prometheus-1:/prometheus/snapshots/20261115T170640Z-15fa8efe491bab7f to <repo>/benchmark/out/orphaned-20261115-100640/prometheus-snapshot
+  exported to <repo>/benchmark/out/orphaned-20261115-100640/prometheus-snapshot
+  cleared llm_* series for a fresh dashboard
+
+=== 2. Stop the menu-bar app and any running server ===
+  no menu-bar app running
+
+=== 3. Launch ollama serve with OLLAMA_NUM_PARALLEL=1 ===
+
+=== 4. Confirm the server is the one we started ===
+78269 ollama serve
+
+=== 5. Confirm the setting reached the server ===
+  OLLAMA_NUM_PARALLEL:1  (from /tmp/ollama_p1.log)
+
+=== 6. Warm the model directly (so load_duration does not dominate) ===
+  ok
+
+=== 7. Bring the stack up ===
+ Image llm-serving-stack-gateway Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 632B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 258B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 0.6s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 661B done
+#6 DONE 0.0s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt .
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [5/5] COPY . ./gateway/
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 writing image sha256:775437c54fefa7ddee160526eb28955a3864bdd591f948aa209628859163d0ee done
+#11 naming to docker.io/library/llm-serving-stack-gateway done
+#11 DONE 0.0s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ Image llm-serving-stack-gateway Built 
+ Container llm-serving-stack-loki-1 Running 
+ Container llm-serving-stack-prometheus-1 Running 
+ Container llm-serving-stack-promtail-1 Running 
+ Container llm-serving-stack-jaeger-1 Running 
+ Container llm-serving-stack-grafana-1 Running 
+ Container llm-serving-stack-gateway-1 Running 
+ Container llm-serving-stack-jaeger-init-1 Starting 
+ Container llm-serving-stack-jaeger-init-1 Started 
+ Container llm-serving-stack-jaeger-init-1 Waiting 
+ Container llm-serving-stack-jaeger-init-1 Exited 
+  waiting for the gateway...
+
+=== 8. Health check ===
+  {"status":"ok","backend":"http://host.docker.internal:11434","backend_kind":"ollama","queue_slots":4}
+  queue slots: 4
+
+=== 9. Warm-up through the gateway (first request pays import/connection costs) ===
+  ok
+
+=== 10. Scenarios (each repeated, so you can see run-to-run spread) ===
+
+----- sequential | n=8 c=1 | repetition 1/2 -----
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 1  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 8 requests, concurrency 1
+  8 requests | stream | concurrency=1
+----------------------------------------------------------------
+  success       : 8/8
+  wall time     : 6.10s
+  throughput    : 1.31 req/s
+  latency p50   : 0.74s
+  latency p95   : 0.89s
+  total tokens  : 624  (backend usage)
+  tokens/sec    : 102.3
+  TTFT p50      : 0.175s
+  TTFT p95      : 0.330s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+
+
+----- sequential | n=8 c=1 | repetition 2/2 -----
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 1  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 8 requests, concurrency 1
+  8 requests | stream | concurrency=1
+----------------------------------------------------------------
+  success       : 8/8
+  wall time     : 6.61s
+  throughput    : 1.21 req/s
+  latency p50   : 0.83s
+  latency p95   : 0.89s
+  total tokens  : 656  (backend usage)
+  tokens/sec    : 99.3
+  TTFT p50      : 0.175s
+  TTFT p95      : 0.193s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+
+
+----- at capacity | n=24 c=4 | repetition 1/2 -----
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 1  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 24 requests, concurrency 4
+  24 requests | stream | concurrency=4
+----------------------------------------------------------------
+  success       : 24/24
+  wall time     : 18.17s
+  throughput    : 1.32 req/s
+  latency p50   : 3.01s
+  latency p95   : 3.20s
+  total tokens  : 1897  (backend usage)
+  tokens/sec    : 104.4
+  TTFT p50      : 2.274s
+  TTFT p95      : 2.435s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+
+
+----- at capacity | n=24 c=4 | repetition 2/2 -----
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 1  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 24 requests, concurrency 4
+  24 requests | stream | concurrency=4
+----------------------------------------------------------------
+  success       : 24/24
+  wall time     : 17.92s
+  throughput    : 1.34 req/s
+  latency p50   : 2.98s
+  latency p95   : 3.21s
+  total tokens  : 1897  (backend usage)
+  tokens/sec    : 105.9
+  TTFT p50      : 2.251s
+  TTFT p95      : 2.502s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+
+
+----- oversubscribed | n=16 c=8 | repetition 1/2 -----
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 1  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 16 requests, concurrency 8
+  16 requests | stream | concurrency=8  <- oversubscribed, 4 will queue at the gateway
+----------------------------------------------------------------
+  success       : 16/16
+  wall time     : 12.83s
+  throughput    : 1.25 req/s
+  latency p50   : 6.22s
+  latency p95   : 6.75s
+  total tokens  : 1292  (backend usage)
+  tokens/sec    : 100.7
+  TTFT p50      : 5.324s
+  TTFT p95      : 5.796s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+
+
+----- oversubscribed | n=16 c=8 | repetition 2/2 -----
+
+  LLM Serving Stack — Benchmark
+  gateway               : http://localhost:8000
+  model                 : llama3.2:1b
+  max_tokens            : 120
+  gateway queue slots   : 4
+  OLLAMA_NUM_PARALLEL   : 1  (reported, not detected)
+  backend               : http://host.docker.internal:11434
+  health                : ok
+
+----------------------------------------------------------------
+  custom — 16 requests, concurrency 8
+  16 requests | stream | concurrency=8  <- oversubscribed, 4 will queue at the gateway
+----------------------------------------------------------------
+  success       : 16/16
+  wall time     : 13.36s
+  throughput    : 1.20 req/s
+  latency p50   : 6.08s
+  latency p95   : 7.09s
+  total tokens  : 1308  (backend usage)
+  tokens/sec    : 97.9
+  TTFT p50      : 5.347s
+  TTFT p95      : 6.118s
+
+  Done. Grafana: http://localhost:3000   Jaeger: http://localhost:16686
+
+
+=== 11. Record the oversubscribed scenario's trace IDs ===
+  32 traces recorded -> <repo>/benchmark/out/run-1-20261115-100640/traces-oversubscribed.txt
+trace_id                           queue_wait_ms  unattributed_ms   load_ms   eval_ms  total_ms
+-----------------------------------------------------------------------------------------------
+5ecef33874891e68b511455de8669503            0.02             1.80    162.40    471.26    647.70
+2a6d1c2edcc25e67368c905756b8a793            0.02           487.49    157.30    682.23   1335.07
+7c4f6bb853bb62cf5c68bb9cb62b4d14            0.01          1962.41    166.43    790.20   2928.84
+efae4972131becacfbd60a3af8aa659a            0.01          1178.92    158.98    774.39   2126.22
+9aa223f551041089fb677333fae96ed0          649.25          2025.78    251.37    824.86   3111.40
+  ... 27 more in the file
+
+=== 12. Export this run's Prometheus data ===
+ llm-serving-stack-prometheus-1 Copying llm-serving-stack-prometheus-1:/prometheus/snapshots/20261115T170815Z-50acc9255d5a718c to <repo>/benchmark/out/run-1-20261115-100640/prometheus-snapshot
+ llm-serving-stack-prometheus-1 Copied llm-serving-stack-prometheus-1:/prometheus/snapshots/20261115T170815Z-50acc9255d5a718c to <repo>/benchmark/out/run-1-20261115-100640/prometheus-snapshot
+  exported to <repo>/benchmark/out/run-1-20261115-100640/prometheus-snapshot
+
+=== done: OLLAMA_NUM_PARALLEL=1 ===
+run dir: <repo>/benchmark/out/run-1-20261115-100640
+
+Preserved for later:
+  metrics  <repo>/benchmark/out/run-1-20261115-100640/prometheus-snapshot   (see README, 'Reading an earlier run')
+  traces   still in Jaeger — badger is persistent, look them up by ID from
+           <repo>/benchmark/out/run-1-20261115-100640/traces-oversubscribed.txt
+
+Screenshots to take now:
+  Grafana  http://localhost:3000  -> In-flight = waiting + running
+                                     Request Latency p50 / p95 - all statuses
+                                     Time to First Token - TTFT
+  Jaeger   http://localhost:16686 -> a trace ID from traces-oversubscribed.txt
+  Check every screenshot for your name, email, file paths and other browser tabs.

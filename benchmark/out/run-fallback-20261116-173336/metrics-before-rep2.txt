@@ -1,0 +1,4 @@
+llm_requests_total{model="llama3.2:1b",status="success",stream="false"} 1.0
+llm_requests_total{model="llama3.2:1b",status="success",stream="true"} 20.0
+llm_requests_total{model="llama3.2:1b",status="error",stream="true"} 4.0
+llm_fallbacks_total{from_kind="ollama",reason="upstream_unavailable",tier="fast",to_kind="openai"} 8.0

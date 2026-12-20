@@ -1,0 +1,47 @@
+
+fallback load | n=24 c=4 max_tokens=120 label=rep2
+wall 12.32s | no kill (not scheduled)
+kill landed mid-run: NO — after the run ended, result is not a fallback test
+
+ idx  start_s   backend      tier  status   ttft_s   e2e_s  tok  spans_kill  error
+--------------------------------------------------------------------------------------------
+   0     0.04    openai      fast     200    1.235    2.34   76              
+   1     0.06    openai      fast     200    1.202    2.46   88              
+   2     0.06    openai      fast     200    1.211    2.29   75              
+   3     0.06    openai      fast     200    1.211    2.38   79              
+   4     2.36    openai      fast     200    1.186    2.02   88              
+   5     2.38    openai      fast     200    1.176    1.89   81              
+   6     2.45    openai      fast     200    1.176    1.93   78              
+   7     2.52    openai      fast     200    1.166    1.89   74              
+   8     4.27    openai      fast     200    1.186    2.07   94              
+   9     4.37    openai      fast     200    1.181    1.85   73              
+  10     4.38    openai      fast     200    1.176    1.88   75              
+  11     4.42    openai      fast     200    1.182    2.01   80              
+  12     6.22    openai      fast     200    1.182    1.82   71              
+  13     6.26    openai      fast     200    1.177    1.97   88              
+  14     6.33    openai      fast     200    1.179    1.90   79              
+  15     6.43    openai      fast     200    1.184    1.82   72              
+  16     8.04    openai      fast     200    1.176    1.89   82              
+  17     8.23    openai      fast     200    1.187    2.04   89              
+  18     8.23    openai      fast     200    1.182    2.12   97              
+  19     8.25    openai      fast     200    1.177    1.87   74              
+  20     9.93    openai      fast     200    1.180    1.76   79              
+  21    10.11    openai      fast     200    1.166    1.96   85              
+  22    10.27    openai      fast     200    1.181    2.02   79              
+  23    10.35    openai      fast     200    1.184    1.97   71              
+
+summary
+  requests                24
+  succeeded               24
+  failed                  0
+  served by primary       0 (ollama)
+  fell back               24
+  fallback backends       openai
+  p50 e2e, normal         -
+  p50 e2e, fell back      1.962s
+  p50 ttft, normal        -
+  p50 ttft, fell back     1.181s
+
+  fallen-back requests with no first token: none
+  in-band errors (post-first-byte failures): none
+wrote <repo>/benchmark/out/run-stalled-backend-20261125-173409/rep2/report.txt and samples.json

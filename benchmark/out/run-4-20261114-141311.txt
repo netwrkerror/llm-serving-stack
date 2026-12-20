@@ -1,0 +1,38 @@
+benchmark suite | OLLAMA_NUM_PARALLEL=4 | model=llama3.2:1b
+host: arm64 | ollama: ollama version is 0.32.5 | python: Python 3.7.6
+output: <repo>/benchmark/out/run-4-20261114-141311.txt
+
+=== 1. Clean slate (drops the Prometheus volume) ===
+ Container llm-serving-stack-grafana-1 Stopping 
+ Container llm-serving-stack-promtail-1 Stopping 
+ Container llm-serving-stack-prometheus-1 Stopping 
+ Container llm-serving-stack-gateway-1 Stopping 
+ Container llm-serving-stack-promtail-1 Stopped 
+ Container llm-serving-stack-promtail-1 Removing 
+ Container llm-serving-stack-promtail-1 Removed 
+ Container llm-serving-stack-loki-1 Stopping 
+ Container llm-serving-stack-grafana-1 Stopped 
+ Container llm-serving-stack-grafana-1 Removing 
+ Container llm-serving-stack-grafana-1 Removed 
+ Container llm-serving-stack-prometheus-1 Stopped 
+ Container llm-serving-stack-prometheus-1 Removing 
+ Container llm-serving-stack-prometheus-1 Removed 
+ Container llm-serving-stack-gateway-1 Stopped 
+ Container llm-serving-stack-gateway-1 Removing 
+ Container llm-serving-stack-gateway-1 Removed 
+ Container llm-serving-stack-jaeger-1 Stopping 
+ Container llm-serving-stack-jaeger-1 Stopped 
+ Container llm-serving-stack-jaeger-1 Removing 
+ Container llm-serving-stack-jaeger-1 Removed 
+ Container llm-serving-stack-loki-1 Stopped 
+ Container llm-serving-stack-loki-1 Removing 
+ Container llm-serving-stack-loki-1 Removed 
+ Network llm-serving-stack_stack Removing 
+ Volume llm-serving-stack_prometheus_data Removing 
+ Volume llm-serving-stack_grafana_data Removing 
+ Volume llm-serving-stack_grafana_data Removed 
+ Volume llm-serving-stack_prometheus_data Removed 
+ Network llm-serving-stack_stack Removed 
+
+=== 2. Stop the menu-bar app and any running server ===
+ABORT: the Ollama menu-bar app is still running; it will respawn its own server and ignore OLLAMA_NUM_PARALLEL

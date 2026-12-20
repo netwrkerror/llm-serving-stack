@@ -32,7 +32,17 @@ grafana_data/
 
 # Benchmark output
 *.json.bak
-benchmark/out/
+# Run output is never destroyed, and since 2026-12-19 the text of every run directory is
+# committed (redacted of local paths by scripts/redact_runs.py). The Prometheus
+# snapshots inside them are binary TSDB and stay out of git; they are published as a
+# release asset instead. `benchmark/out/*` rather than `benchmark/out/` because git
+# cannot un-ignore inside an ignored directory. A run directory that is not committed
+# blocks the next Part 3 session's clean-tree check.
+benchmark/out/*
+!benchmark/out/run-*/
+!benchmark/out/run-*.txt
+benchmark/out/run-*/prometheus-snapshot/
+benchmark/out/**/REDACTIONS.txt
 
 # Docs
 CODE*.md

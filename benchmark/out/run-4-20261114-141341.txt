@@ -1,0 +1,8 @@
+benchmark suite | OLLAMA_NUM_PARALLEL=4 | model=llama3.2:1b
+host: x86_64 | ollama: ollama version is 0.32.5 | python: Python 3.7.6
+output: <repo>/benchmark/out/run-4-20261114-141341.txt
+
+=== 1. Clean slate (drops the Prometheus volume) ===
+
+=== 2. Stop the menu-bar app and any running server ===
+ABORT: the Ollama menu-bar app is still running; it will respawn its own server and ignore OLLAMA_NUM_PARALLEL. Quit it from the menu bar and re-run.
