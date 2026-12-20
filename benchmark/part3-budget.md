@@ -17,3 +17,4 @@ exceeds the remaining balance.
 | 2026-12-19 | image-build | vLLM image built by the first `modal run` dry run (CPU build time; not planned) | $0.00 | $0.00 |  | $40.00 |
 | 2026-12-19 | download | weights to Volume (CPU) | $0.04 | $0.08 |  | $39.92 |
 | 2026-12-19 | smoke | run-part3-smoke-20261219-222257 | $0.31 | $0.44 |  | $39.48 |
+| 2026-12-19 | smoke | run-part3-smoke-20261219-230109 | $0.31 | $0.44 |  | $39.04 |

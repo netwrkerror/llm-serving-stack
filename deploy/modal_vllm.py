@@ -157,8 +157,13 @@ def _session_body(plan_name: str, commit: str, ceiling: float) -> dict:
     plan = _PLANS[plan_name]
     result = run_session(plan_name=plan_name, commit=commit, rates=_Rates(**RATES.__dict__),
                          timeout_s=plan.timeout_s, ceiling=ceiling,
-                         cpu_cores=SESSION_CPU, mem_mib=SESSION_MEM_MIB)
-    # Make the run directory visible outside the container.
+                         cpu_cores=SESSION_CPU, mem_mib=SESSION_MEM_MIB,
+                         on_ready=vllm_volume.commit)
+    # Make the run directory -- and the compile cache -- visible outside the container.
+    # Both smokes missed the compile cache because only runs_volume was committed: the
+    # Volume kept the two files vLLM writes early and lost vllm_compile_cache.py and
+    # inductor_cache/, which are written when compilation ends.
+    vllm_volume.commit()
     runs_volume.commit()
     return result
 

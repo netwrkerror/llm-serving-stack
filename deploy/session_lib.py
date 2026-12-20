@@ -825,7 +825,11 @@ def mean_prompt_tokens(run_dir: Path) -> int | None:
 # The session
 # ----------------------------------------------------------------------------------------
 def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceiling: float,
-                cpu_cores: float, mem_mib: int, run_id: str | None = None) -> dict:
+                cpu_cores: float, mem_mib: int, run_id: str | None = None,
+                on_ready=None) -> dict:
+    """`on_ready` is called once vLLM answers /health -- the moment its compile cache is
+    complete on disk. The Modal app passes a Volume commit there, so the cache survives
+    even a session that later hits its timeout."""
     plan = PLANS[plan_name]
     # Offline for the whole GPU session, and only here -- never on the image, so
     # download_weights() can still reach the Hub. A cache miss must fail in seconds, not
@@ -911,6 +915,12 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
                               proc=vllm_proc, interval=3.0)
         facts.put("vllm_ready_after_s", f"{waited:.1f}")
         say(f"vllm ready after {waited:.0f}s")
+        if on_ready is not None:
+            try:
+                on_ready()
+                say("compile cache committed to its Volume")
+            except Exception as exc:  # never fail the run over a cache commit
+                say(f"cache commit failed: {exc!r}")
         log_text = (run_dir / "vllm.log").read_text(errors="replace")
         # Startup, launch -> /health 200, split as far as the log allows. Recorded on
         # every session so a warm start (compile cache hit, weights in page cache) can be
