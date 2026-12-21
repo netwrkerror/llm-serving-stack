@@ -1807,3 +1807,238 @@ re-grade v1. The hash recorded in every report now covers `eval/run.py` as well 
 | | |
 |---|---|
 | v2 pass rates per tier | **not yet run.** A run needs both local tiers and the author's grading pass; it is queued behind the Bedrock cells so `powerful` can be included in the same set |
+
+---
+
+## Part 3 baseline: the gateway in front of a batching engine (2026-12-21)
+
+What does the gateway cost in front of vLLM at 1, 8 and 32 concurrent requests? The path —
+straight to vLLM, or through the gateway — is the only difference between the two arms.
+
+### Conditions
+
+| | |
+|---|---|
+| Date | 2026-12-21, 00:25–00:40 UTC |
+| Hardware | one NVIDIA L40S on Modal, 8 CPU cores and 32 GiB reserved; driver 620.70.10, CUDA runtime 13.0 |
+| Engine | vLLM 0.35.0, Transformers modeling backend (`--model-impl auto`), FlashAttention 2, FlashInfer kernels disabled |
+| Model | `meta-llama/Llama-3.1-8B-Instruct` @ `0e9e39f249a16976918f6564b8830bc894c89659`, bfloat16, `max_model_len` 32768 |
+| Engine flags | `--max-num-seqs 256 --max-num-batched-tokens 2048 --gpu-memory-utilization 1.0`, prefix caching on, chunked prefill on, async scheduling on (depth 2), CUDA graphs on |
+| KV capacity | 219,136 tokens (6.69× the context) |
+| Gateway | commit `306a941` in its own virtualenv (starlette 0.38.6), one uvicorn process, admission limit 64, first-byte budget off, auth and rate limits off, tracing off |
+| Topology | vLLM, gateway and load generator in one container, over 127.0.0.1 |
+| Load | streaming, `max_tokens=256`, `temperature=0`, a distinct nonce per prompt, 81.5 prompt tokens mean; closed loop |
+| Trials | 12 cells: {direct, gateway} × c ∈ {1, 8, 32} × 2 repeats, ordered direct, gateway, gateway, direct; 20 / 64 / 128 requests per cell; 16 warm-up requests not counted |
+| Predictions | `benchmark/predictions/part3-baseline.md` @ `8f9983f`, committed before the run |
+| Run dir | `benchmark/out/run-part3-baseline-20261221-002541/` — VALID, 77 of 77 expectations |
+| Before it | a third smoke, `run-part3-smoke-20261221-001600`, had already written Inductor's and Triton's caches to the Volume |
+
+Every figure below is from `benchmark/analysis/run-part3-baseline-20261221-002541/summary.txt` or
+`benchmark/analysis/run-part3-baseline-20261221-002541/waves.txt`, which `benchmark/part3_summary.py`
+derives from that run's `cells/<label>/report.txt`, `samples.json`, `vllm-delta.txt`,
+`gauges.csv`, `gpu.csv`, `cpu.csv`, `gateway.log` and `calibration/bench-serve.json`. The
+analysis files sit outside the run directory, which matches its manifest exactly.
+
+**n for every figure:** a cell is 20 requests at c=1, 64 at c=8 and 128 at c=32, and each
+arm has 2 cells per concurrency. Percentiles are over one cell's requests. Because requests
+arrive in waves (below), a c=8 cell is 8 waves and a c=32 cell is 4.
+
+### Latency and throughput, per cell
+
+Source: `benchmark/analysis/run-part3-baseline-20261221-002541/summary.txt`
+
+| cell | TTFT p50 / p90 / max (ms) | e2e p50 (s) | tokens/s per request | aggregate tokens/s | reached `max_tokens` |
+|---|---|---|---|---|---|
+| c=1 direct, rep 1 / 2 | 32 / 33 / 54 · 32 / 36 / 55 | 5.43 · 5.43 | 47.4 · 47.4 | 47.1 · 47.1 | 20/20 · 20/20 |
+| c=1 gateway, rep 1 / 2 | 36 / 41 / 69 · 37 / 38 / 61 | 5.44 · 5.44 | 47.4 · 47.4 | 47.0 · 47.1 | 20/20 · 20/20 |
+| c=8 direct, rep 1 / 2 | 89 / 99 / 135 · 88 / 91 / 94 | 5.75 · 5.75 | 45.3 · 45.3 | 355.7 · 356.1 | 64/64 · 64/64 |
+| c=8 gateway, rep 1 / 2 | 99 / 109 / 138 · 101 / 105 / 109 | 5.76 · 5.76 | 45.2 · 45.2 | 355.0 · 354.8 | 64/64 · 64/64 |
+| c=32 direct, rep 1 / 2 | 164 / 250 / 254 · 202 / 249 / 250 | 6.50 · 6.48 | 40.5 · 40.9 | 1256.9 · 1260.0 | 128/128 · 128/128 |
+| c=32 gateway, rep 1 / 2 | 196 / 309 / 312 · 201 / 306 / 308 | 6.53 · 6.51 | 40.4 · 40.7 | 1248.5 · 1252.7 | 128/128 · 128/128 |
+
+Aggregate throughput scales 7.55× from c=1 to c=8 and 3.54× from c=8 to c=32, while each
+request slows only from 47.4 to 40.5 tokens/s. Direct cells repeat to within 0.25% in
+aggregate throughput at every concurrency.
+
+### Gateway overhead (gateway − direct)
+
+Source: `benchmark/analysis/run-part3-baseline-20261221-002541/summary.txt`
+
+| | c=1 (n=20 per cell) | c=8 (n=64 per cell) | c=32 (n=128 per cell) |
+|---|---|---|---|
+| TTFT p50, rep 1 / rep 2 (ms) | +4.0 / +5.0 | +10.0 / +13.0 | +32.0 / −1.0 (unstable, see below) |
+| TTFT p90, direct → gateway (ms), rep 1 / rep 2 | 33 → 41 / 36 → 38 | 99 → 109 / 91 → 105 | **250 → 309 / 249 → 306** |
+| gateway `first_byte_ms` p50, rep 1 / rep 2 (ms) | 33 / 33 | 90 / 90 | 167 / 176 |
+| client TTFT p50 − `first_byte_ms` p50, gateway cells (ms) | 3 / 4 | 9 / 11 | **29 / 25** |
+| aggregate tokens/s, rep 1 / rep 2 | −0.21% / 0.00% | −0.20% / −0.37% | −0.67% / −0.58% |
+| gateway process CPU, mean / max (one core = 100%) | 2% / 8% | 6% / 16% | 16% / 25% |
+
+- **The gateway's TTFT cost at c=32 is in the p90:** 250 → 309 ms and 249 → 306 ms, the
+  same in both repeats (n=128 per cell, 2 cells per arm). Alongside it, client TTFT sits
+  25–29 ms above the gateway's own `first_byte_ms` at p50 (2 gateway cells, n=128 each).
+- **The c=32 p50 is unstable and is not used.** The direct arm's own p50 moved from 164 to
+  202 ms between repeats, so gateway minus direct came out +32 ms and −1 ms. The next
+  section shows why.
+- **At c=1 and c=8 the p50 cost is +4 to +5 ms and +10 to +13 ms** (2 pairs of cells each).
+- **Throughput overhead is noise.** Every difference is under 1%, below the series' 2%
+  threshold. Note only: at c=32 the sign is the same in both repeats and the size exceeds
+  the 0.25% direct repeat-to-repeat spread.
+- **The single uvicorn process is not a bottleneck at c=32:** it averaged 16% of one core
+  and peaked at 25%.
+
+### A property of the load generator: requests arrive in waves
+
+Source: `benchmark/analysis/run-part3-baseline-20261221-002541/waves.txt`
+
+The loader is closed-loop and every request generates exactly 256 tokens, so requests
+finish together and their replacements start together.
+
+| | c=8 (n=64 per cell, 4 cells) | c=32 (n=128 per cell, 4 cells) |
+|---|---|---|
+| waves per cell | 8, of 8 requests each | 4, of 32 requests each |
+| time between waves | about 5.7 s | about 6.5 s |
+| start spread inside a wave, direct | 21–49 ms | 24–113 ms |
+| start spread inside a wave, gateway | 21–191 ms | 24–257 ms |
+
+Arrivals are synchronized in every c=8 and c=32 cell, and the spread inside a wave grows
+through a cell, more so through the gateway.
+
+**TTFT at c=32 is multi-modal, and that is why the p50 jumped.** Counts per cell, n=128,
+from `benchmark/analysis/run-part3-baseline-20261221-002541/waves.txt`:
+
+| cell | below 125 ms | 125–199 ms | 200 ms and over | middle two values (ms) |
+|---|---|---|---|---|
+| direct, rep 1 | 9 | 63 | 56 | 163, 164 |
+| direct, rep 2 | 40 | 17 | 71 | 202, 202 |
+| gateway, rep 1 | 10 | 63 | 55 | 196, 196 |
+| gateway, rep 2 | 14 | 44 | 70 | 201, 201 |
+
+In direct rep 1 the median falls at the top of the middle group; in direct rep 2 that group
+shrank from 63 requests to 17 and the median falls in the slowest group. No mode moved by
+38 ms: the populations of the modes changed. A cell is 4 waves, so its p50 depends on how
+4 waves happened to split. The slowest mode is what the p90 reads, and it is stable.
+
+At c=8 the direct cells are close to unimodal: 55 and 56 of 64 requests fall in the
+75–99 ms bin, with one early request per wave near 69 ms. The gateway cells are bimodal,
+with 2–3 early requests per wave near 72 ms and the rest near 100 ms.
+
+What decides a request's mode — its position in the wave, or the 2,048-token step budget
+against a wave's ~2,600 prompt tokens — is **not established** by this run.
+
+### Inside vLLM
+
+Source: `benchmark/analysis/run-part3-baseline-20261221-002541/summary.txt`
+
+| | c=1 | c=8 | c=32 |
+|---|---|---|---|
+| `num_requests_running`, median | 1 | 8 | 32 |
+| `num_requests_waiting`, peak | 0 | 0 | 0 |
+| `kv_cache_usage_perc`, peak | 0.18% | 1.40% | 5.61% |
+| vLLM queue time, mean (ms) | 0.02 | 0.02 | 0.03–0.04 |
+| vLLM's own TTFT, mean (ms) | 30–31 | 74–81 | 158–171 |
+| preemptions / aborted requests | 0 / 0 | 0 / 0 | 0 / 0 |
+| prefix-cache hit rate | 0.0% | 0.0% | 0.0% |
+| GPU utilization, median | 100% | 100% | 100% |
+| GPU memory used, max (GiB) | 42.9 | 43.0 | 43.1–43.3 |
+
+vLLM reports no queueing at any concurrency — nothing waiting at a 250 ms sample, and a
+mean queue time of hundredths of a millisecond — while its TTFT rises five-fold. The rise
+is in prefill, not in a queue. GPU utilization reads 100% from c=1 and so does not show
+batching; memory used grew by about 0.4 GiB across the run.
+
+**Token counts.** vLLM's `generation_tokens` delta equals the loader's usage total in all
+12 cells, on both arms: 5,120, 16,384 and 32,768. The loader's chunk count is 2 short in
+two direct cells (16,382 and 32,766), so one streamed delta is not always one token.
+
+### Calibration against `vllm bench serve` (direct, c=8)
+
+Source: `run-part3-baseline-20261221-002541/calibration/bench-serve.json`,
+`benchmark/analysis/run-part3-baseline-20261221-002541/summary.txt`
+
+| | this harness (mean of 2 cells) | `vllm bench serve` | difference |
+|---|---|---|---|
+| output tokens/s | 355.9 | 354.3 | +0.4% |
+| TTFT, median (ms) | 88.5 | 110.0 | −19.5% |
+
+Throughput agrees. TTFT does not, and the inputs were not matched: `--random-input-len 81`
+produced 115 prompt tokens per request (7,389 over 64) once the tool applied the chat
+template, against 81.5 here. The tool also reports `max_concurrent_requests: 16` for a run
+at `--max-concurrency 8`, which is unexplained.
+
+### Cost per million output tokens
+
+Source: `benchmark/analysis/run-part3-baseline-20261221-002541/summary.txt`
+
+| | c=1 | c=8 | c=32 |
+|---|---|---|---|
+| $ per 1M output tokens | $15.47–15.51 | $2.05 | $0.58 |
+
+This is the reserved rate, $2.6238/h (L40S + 8 cores + 32 GiB, read 2026-12-19), divided
+by measured output tokens per hour at that concurrency. It is the cost with the GPU fully
+reserved and held at that load: prompt tokens, idle time and startup are not counted. The
+c=1 figure is what an idle-ish dedicated GPU costs.
+
+### Startup
+
+Source: `run-part3-baseline-20261221-002541/facts.txt`
+
+| | cold (first smoke) | this run |
+|---|---|---|
+| launch → `/health` (s) | 90.0 | **63.0** |
+| graph compile (s) | 7.17 | **1.48** |
+| Dynamo transform (s) | 8.08 | 7.41 |
+| engine init (s) | 39.15 | 27.22 |
+| `startup_compile_cache` | miss | **miss** |
+
+The label reads `miss` as it is defined — vLLM's own compile cache was not loaded — while
+the compile itself took 1.48 s because Inductor's and Triton's caches were on the Volume.
+The cold figures are from `run-part3-smoke-20261219-222257/facts.txt`.
+
+### Against the predictions
+
+Predictions were committed at `8f9983f` before the run. Of the 15 sections:
+
+- **Held:** e2e latency, per-request and aggregate throughput, the throughput overhead,
+  no uvicorn bottleneck, `first_byte_ms` p50, running / waiting / KV usage / preemptions,
+  0.0% prefix-cache hits, GPU utilization, every request reaching `max_tokens`, the
+  calibration direction and size, cost per million tokens, launch-to-ready time, no
+  contradiction with Parts 1 and 2. The "would surprise me" case did not occur.
+- **Missed:**
+  - vLLM queue time: predicted 1–15 ms at c=8 and 5–40 ms at c=32; measured 0.02–0.04 ms.
+  - Gateway TTFT overhead at c=8: predicted +3 to +8 ms; measured +10 to +13 ms.
+  - The gap between `first_byte_ms` and client TTFT at c=32: predicted 5–15 ms; measured
+    25–29 ms.
+  - GPU memory: predicted flat; it grew about 0.4 GiB.
+  - `startup_compile_cache`: predicted hit; reads miss.
+  - Direct TTFT p90 at c=1: predicted 40–60 ms; measured 33–36 ms.
+- **Not resolved:** the gateway's TTFT overhead at c=32 at p50. The predicted +5 to +20 ms
+  cannot be scored against a p50 that moved 38 ms between repeats on the direct arm alone.
+
+### Parts 1 and 2
+
+Nothing here contradicts either. Part 1's claim was that the gateway's semaphore is
+admission control, not batching: with the limit at 64, above every concurrency tested, the
+gateway never throttled, vLLM ran 8 and 32 sequences together, and aggregate throughput
+rose 26.7× from c=1 to c=32 (n=20 and n=128 per cell).
+
+Part 2's first-byte budget was 1.0 s. Here the gateway's `first_byte_ms` p50 at c=32 is
+167–176 ms (2 cells, n=128 each), so that budget sits about 6× above it. In Part 2 the
+same budget fired on healthy traffic because Ollama at `OLLAMA_NUM_PARALLEL=1` ran one
+request at a time, which put a whole generation ahead of each waiting request
+(`first_byte_ms` p50 2,285 ms, `run-first-byte-budget-20261125-164722/budget-analysis.txt`).
+No budget was set in this run, so nothing about one firing was measured.
+
+### Not measured
+
+Source for the measured figures quoted below:
+`benchmark/analysis/run-part3-baseline-20261221-002541/summary.txt`
+
+| | |
+|---|---|
+| Gateway TTFT overhead at c=32, at p50 | **not resolved** — the p50 is unstable under wave arrivals; the p90 cost is 56–59 ms in both repeats |
+| What puts a request in a fast or slow TTFT mode | untested — position in the wave and the step budget are both candidates |
+| Whether c=32's TTFT spread comes from waves exceeding the 2,048-token step budget | untested; consistent with it, not shown |
+| An open-loop or mixed-length load | untested — every request is the same length, so requests travel in waves |
+| The gateway throttling (admission limit below concurrency) | untested here; the next experiment |
+| Long prompts, KV saturation, prefix caching with shared prefixes | untested |
+| Calibration with matched prompt length | untested — the tool's prompts were 115 tokens against 81.5 |

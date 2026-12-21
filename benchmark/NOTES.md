@@ -1158,3 +1158,64 @@ mechanism check, not a measurement.
 
 `run_suite.sh` has not been run since the change. It is covered only by `bash -n` and the
 order test, so its next run is its end-to-end check.
+
+## 2026-12-21 — Part 3 baseline
+
+**The baseline ran once, VALID, and most of what was predicted held.**
+`run-part3-baseline-20261221-002541`, 77 of 77 expectations, 879 s. The gateway costs
+under 1% of aggregate throughput at c=1, 8 and 32 and 4–13 ms of TTFT at c=1 and c=8; its
+one uvicorn process peaked at a quarter of a core. Numbers and citations are in RESULTS.
+
+**What the predictions got wrong is more useful than what they got right.** vLLM's queue
+time was predicted in milliseconds at c=8 and c=32 and measured in hundredths of one, with
+nothing ever waiting. TTFT still rose five-fold from c=1 to c=32. So the growth is prefill
+work inside running steps, not requests waiting to be scheduled — which matters for the
+admission sweep, because "the queue lives inside the engine" was the mental model carried
+over from Ollama, and on this engine at these loads there is no queue to move.
+
+**The load generator sends waves, and that decides what its percentiles mean.** It is
+closed-loop and every request generates exactly 256 tokens, so requests finish together
+and their replacements start together: every c=8 cell is 8 waves of 8, every c=32 cell is
+4 waves of 32, in all eight cells. TTFT at c=32 is multi-modal — groups below 125 ms, at
+125–199 ms and at 200 ms and over — and between the two direct repeats the middle group
+went from 63 requests to 17. The p50 moved from 164 to 202 ms because the median crossed
+from one mode to the next, not because anything got 38 ms slower. With 4 waves per cell, a
+p50 is a statement about how 4 waves split. The p90 reads the slowest mode and repeated:
+250 → 309 and 249 → 306 ms, direct to gateway. So the replicated gateway cost at c=32 is
+in the p90, and the p50 difference (+32 and −1 ms) is not used. What assigns a request to
+a mode was not established. An experiment that needs a stable median needs mixed output
+lengths or open-loop arrivals; this is a property of `part3_load.py`, not of vLLM.
+
+**The throughput overhead is noise by the series' own rule.** Under 1% at every
+concurrency, against a 2% threshold. The same sign in both c=32 repeats is a note, not a
+finding.
+
+**One streamed delta is not always one token.** vLLM's counter and the usage total agreed
+in all 12 cells; the loader's chunk count was 2 short in two direct cells. The second
+smoke's "256 = 256 on all 5" was n=5. Usage is the count; chunk counting is the fallback
+it always was.
+
+**The calibration matched on throughput and not on TTFT, for a reason I set up.**
+`--random-input-len` was set to our post-template mean, 81, and the tool then applied the
+chat template on top: 115 prompt tokens against 81.5. Its TTFT was 24% higher than ours.
+The prediction named exactly this. Matching would need the pre-template length.
+
+**Analysis output lives outside the run directory.** `benchmark/part3_summary.py` writes
+`benchmark/analysis/<run id>/summary.txt` and `waves.txt`. A first version wrote into the
+run directory, which left it one file larger than its manifest; a run directory matches
+its manifest exactly, so derived files go elsewhere and name their run.
+
+**The run's vLLM metrics stream is a release asset.** At 13.1 MB of text it gzips to
+1.08 MB, just over the rule's 1 MB limit, so `check_artifacts.py` recorded its SHA-256 in
+`release-assets.txt` and wrote a `.gitignore` for it inside the run directory. The
+gateway's stream and the per-cell raw scrapes are committed.
+
+**Queued: redefine the compile-cache verdict.** After the baseline, separate three states
+instead of hit / miss: vLLM's own compile cache loaded; Inductor's and Triton's caches warm
+with vLLM's own cache missing (this run: compile 1.48 s, label `miss`); and cold (7.17 s).
+The label is left as defined for this run because the predictions were written against it.
+
+**Queued: calibration with matched input length.** `vllm bench serve` applies the chat
+template on top of `--random-input-len`, so setting it to our post-template mean (81) gave
+115-token prompts. Re-run the calibration cell with the pre-template length that yields
+81–82 prompt tokens, then compare TTFT again; throughput already agrees to +0.4%.

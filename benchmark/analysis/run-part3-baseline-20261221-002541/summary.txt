@@ -1,0 +1,42 @@
+summary of run-part3-baseline-20261221-002541
+reserved cost: $2.6238/h (rates read 2026-12-19)
+
+cell                 ttft50 ttft90 ttftmx  e2e50 tps/rq  aggtps  hitmax vllmtok  usage chunks  fb50  run wait   kv%   qms vttft gpu% gpuGiB  cpuV  cpuG  cpuL  pfx    $/M
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+rep1-direct-c1           32     33     54   5.43   47.4    47.1   20/20    5120   5120   5120     -    1    0  0.18  0.02    30  100   42.9     4     1     1  0.0  15.47
+rep1-gateway-c1          36     41     69   5.44   47.4    47.0   20/20    5120   5120   5120    33    1    0  0.18  0.02    31  100   42.9     4     2     1  0.0  15.51
+rep2-gateway-c1          37     38     61   5.44   47.4    47.1   20/20    5120   5120   5120    33    1    0  0.18  0.02    30  100   42.9     4     2     2  0.0  15.47
+rep2-direct-c1           32     36     55   5.43   47.4    47.1   20/20    5120   5120   5120     -    1    0  0.18  0.02    30  100   42.9     3     1     2  0.0  15.47
+rep1-direct-c8           89     99    135   5.75   45.3   355.7   64/64   16384  16384  16382     -    8    0  1.40  0.02    81  100   43.0     7     0     6  0.0   2.05
+rep1-gateway-c8          99    109    138   5.76   45.2   355.0   64/64   16384  16384  16384    90    8    0  1.40  0.02    74  100   43.0     7     6     5  0.0   2.05
+rep2-gateway-c8         101    105    109   5.76   45.2   354.8   64/64   16384  16384  16384    90    8    0  1.40  0.02    78  100   43.0     7     6     5  0.0   2.05
+rep2-direct-c8           88     91     94   5.75   45.3   356.1   64/64   16384  16384  16384     -    8    0  1.40  0.02    80  100   43.0     6     0     5  0.0   2.05
+rep1-direct-c32         164    250    254   6.50   40.5  1256.9 128/128   32768  32768  32768     -   32    0  5.61  0.03   171  100   43.1    11     0    17  0.0   0.58
+rep1-gateway-c32        196    309    312   6.53   40.4  1248.5 128/128   32768  32768  32768   167   32    0  5.61  0.03   161  100   43.2    11    16    16  0.0   0.58
+rep2-gateway-c32        201    306    308   6.51   40.7  1252.7 128/128   32768  32768  32768   176   32    0  5.52  0.03   158  100   43.2    11    16    16  0.0   0.58
+rep2-direct-c32         202    249    250   6.48   40.9  1260.0 128/128   32768  32768  32766     -   32    0  5.61  0.04   169  100   43.3    11     0    14  0.0   0.58
+
+columns: ttft/e2e client side (ms, s); tps/rq = per-request output tokens/s p50; aggtps = cell
+output tokens / wall; vllmtok = vLLM generation_tokens delta; usage/chunks = loader cross-checks;
+fb50 = gateway first_byte_ms p50; run = median num_requests_running; wait = peak
+num_requests_waiting; kv% = peak kv_cache_usage_perc x100; qms / vttft = vLLM mean queue time and
+mean TTFT over the cell (histogram sum/count deltas, ms); gpu% median; gpuGiB max memory.used;
+cpuV/G/L = mean CPU% of the vLLM tree, gateway, loader (100 = one core); pfx = prefix-cache hit
+rate %; $/M = reserved $/h / (aggtps x 3600 / 1e6).
+
+gateway overhead = gateway - direct, per concurrency, per repeat
+  c=1  rep1: TTFT p50   +4.0 ms   aggregate tokens/s -0.21%   gateway CPU mean 2% max 7%   loader CPU mean 1%
+  c=1  rep2: TTFT p50   +5.0 ms   aggregate tokens/s +0.00%   gateway CPU mean 2% max 8%   loader CPU mean 2%
+  c=1  direct repeat-to-repeat spread in aggregate tokens/s: 0.00%
+  c=8  rep1: TTFT p50  +10.0 ms   aggregate tokens/s -0.20%   gateway CPU mean 6% max 16%   loader CPU mean 5%
+  c=8  rep2: TTFT p50  +13.0 ms   aggregate tokens/s -0.37%   gateway CPU mean 6% max 8%   loader CPU mean 5%
+  c=8  direct repeat-to-repeat spread in aggregate tokens/s: 0.11%
+  c=32 rep1: TTFT p50  +32.0 ms   aggregate tokens/s -0.67%   gateway CPU mean 16% max 25%   loader CPU mean 16%
+  c=32 rep2: TTFT p50   -1.0 ms   aggregate tokens/s -0.58%   gateway CPU mean 16% max 24%   loader CPU mean 16%
+  c=32 direct repeat-to-repeat spread in aggregate tokens/s: 0.25%
+  preemptions, any cell: ['0']   aborts: ['0']
+
+calibration: vllm bench serve, direct, c=8
+  theirs: median TTFT 110.0 ms, output throughput 354.3 tok/s, median ITL 22.22 ms, completed 64/64, output tokens 16384, input tokens 7389, max_concurrent_requests reported 16
+  ours (mean of 2 direct c=8 cells): TTFT p50 88.5 ms, aggregate 355.9 tok/s
+  difference (ours - theirs): TTFT -19.5%, throughput +0.4%
