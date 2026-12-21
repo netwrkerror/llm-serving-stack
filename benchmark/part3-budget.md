@@ -14,9 +14,9 @@ exceeds the remaining balance.
 
 | date | session | purpose | estimate | ceiling | actual | remaining after |
 |------|---------|---------|----------|---------|--------|-----------------|
-| 2026-12-19 | image-build | vLLM image built by the first `modal run` dry run (CPU build time; not planned) | $0.00 | $0.00 |  | $40.00 |
-| 2026-12-19 | download | weights to Volume (CPU) | $0.04 | $0.08 |  | $39.92 |
-| 2026-12-19 | smoke | run-part3-smoke-20261219-222257 | $0.31 | $0.44 |  | $39.48 |
-| 2026-12-19 | smoke | run-part3-smoke-20261219-230109 | $0.31 | $0.44 |  | $39.04 |
-| 2026-12-20 | smoke | run-part3-smoke-20261221-001600 | $0.31 | $0.44 |  | $38.60 |
-| 2026-12-20 | baseline | run-part3-baseline-20261221-002541 | $1.18 | $1.97 |  | $36.63 |
+| 2026-12-19 | image-build | vLLM image built by the first `modal run` dry run (CPU build time; not planned) | $0.00 | $0.00 | ≤ $0.05 (workspace-wide image builds) | $40.00 |
+| 2026-12-19 | download | weights to Volume (CPU) | $0.04 | $0.08 | $0.01 | $39.92 |
+| 2026-12-19 | smoke | run-part3-smoke-20261219-222257 | $0.31 | $0.44 | incl. in smoke …20261221-001600 | $39.48 |
+| 2026-12-19 | smoke | run-part3-smoke-20261219-230109 | $0.31 | $0.44 | incl. in smoke …20261221-001600 | $39.04 |
+| 2026-12-20 | smoke | run-part3-smoke-20261221-001600 | $0.31 | $0.44 | $0.39 (all three smokes; dashboard combines them) | $38.60 |
+| 2026-12-20 | baseline | run-part3-baseline-20261221-002541 | $1.18 | $1.97 | $0.65 | $36.63 |
