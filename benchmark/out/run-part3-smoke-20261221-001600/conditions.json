@@ -1,0 +1,92 @@
+{
+  "run_id": "run-part3-smoke-20261221-001600",
+  "plan": "smoke",
+  "commit": "306a941352cc",
+  "started_utc": "2026-12-21T00:16:00Z",
+  "gpu": "L40S",
+  "cpu_cores": 8.0,
+  "memory_mib": 32768,
+  "timeout_s": 600,
+  "ceiling_usd": 0.44,
+  "rates": {
+    "read_on": "2026-12-19",
+    "source": "https://modal.com/pricing",
+    "gpu_l40s_per_s": 0.000553,
+    "cpu_per_core_s": 1.31e-05,
+    "mem_per_gib_s": 2.22e-06
+  },
+  "vllm_version_pinned": "0.35.0",
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+  "served_model_name": "llama-3.1-8b-instruct",
+  "vllm_argv": [
+    "vllm",
+    "serve",
+    "meta-llama/Llama-3.1-8B-Instruct",
+    "--revision",
+    "0e9e39f249a16976918f6564b8830bc894c89659",
+    "--served-model-name",
+    "llama-3.1-8b-instruct",
+    "--dtype",
+    "bfloat16",
+    "--max-model-len",
+    "32768",
+    "--gpu-memory-utilization",
+    "1.0",
+    "--max-num-seqs",
+    "256",
+    "--max-num-batched-tokens",
+    "2048",
+    "--enable-prefix-caching",
+    "--enable-chunked-prefill",
+    "--async-scheduling",
+    "--async-scheduling-depth",
+    "2",
+    "--no-enforce-eager",
+    "--model-impl",
+    "auto",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8000"
+  ],
+  "gateway_env": {
+    "GATEWAY_BACKEND": "openai",
+    "GATEWAY_OPENAI_URL": "http://127.0.0.1:8000/v1",
+    "GATEWAY_BACKEND_URL": "http://127.0.0.1:8000/v1",
+    "GATEWAY_TIER_FAST": "openai:llama-3.1-8b-instruct",
+    "GATEWAY_TIER_BALANCED": "openai:llama-3.1-8b-instruct",
+    "GATEWAY_TIER_POWERFUL": "openai:llama-3.1-8b-instruct",
+    "GATEWAY_DEFAULT_MODEL": "llama-3.1-8b-instruct",
+    "GATEWAY_MAX_CONCURRENT_REQUESTS": "64",
+    "GATEWAY_REQUEST_TIMEOUT": "120",
+    "GATEWAY_TRACING_ENABLED": "false"
+  },
+  "max_tokens": 256,
+  "cells": [
+    {
+      "path": "direct",
+      "concurrency": 1,
+      "requests": 5,
+      "repeat": 1,
+      "label": "rep1-direct-c1"
+    },
+    {
+      "path": "gateway",
+      "concurrency": 1,
+      "requests": 5,
+      "repeat": 1,
+      "label": "rep1-gateway-c1"
+    }
+  ],
+  "warmup": {
+    "direct": 2,
+    "gateway": 2
+  },
+  "calibration": {
+    "num_prompts": 8,
+    "max_concurrency": 4
+  },
+  "predictions": null,
+  "note": ""
+}

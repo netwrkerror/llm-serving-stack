@@ -1,0 +1,59 @@
+{
+ "conditions": {
+  "label": "warmup-gateway",
+  "path": "gateway",
+  "base_url": "http://127.0.0.1:8080",
+  "model": "llama-3.1-8b-instruct",
+  "requests": 2,
+  "concurrency": 2,
+  "max_tokens": 256,
+  "temperature": 0,
+  "warmup": true,
+  "wall_s": 5.692858719,
+  "wall_clock_start": 1797812235.7329192
+ },
+ "samples": [
+  {
+   "index": 0,
+   "nonce": "58d2211373a6",
+   "prompt_index": 0,
+   "started_wall": 1797812235.769065,
+   "started_at": 0.036146254999991356,
+   "status": 200,
+   "ttft": 0.07147696399999859,
+   "first_token_wall": 1797812235.8405504,
+   "ended_wall": 1797812241.406368,
+   "e2e": 5.637293999999997,
+   "prompt_tokens": 87,
+   "completion_tokens": 256,
+   "chunk_tokens": 256,
+   "finish_reason": "length",
+   "hit_max_tokens": true,
+   "routed_backend": "openai",
+   "request_id": "aa39e92d",
+   "error": null,
+   "tokens_source": "usage"
+  },
+  {
+   "index": 1,
+   "nonce": "98f72b282453",
+   "prompt_index": 1,
+   "started_wall": 1797812235.7938483,
+   "started_at": 0.06093013699999972,
+   "status": 200,
+   "ttft": 0.07130752700000187,
+   "first_token_wall": 1797812235.8651633,
+   "ended_wall": 1797812241.4254575,
+   "e2e": 5.631600972000001,
+   "prompt_tokens": 82,
+   "completion_tokens": 256,
+   "chunk_tokens": 256,
+   "finish_reason": "length",
+   "hit_max_tokens": true,
+   "routed_backend": "openai",
+   "request_id": "5e2f992f",
+   "error": null,
+   "tokens_source": "usage"
+  }
+ ]
+}

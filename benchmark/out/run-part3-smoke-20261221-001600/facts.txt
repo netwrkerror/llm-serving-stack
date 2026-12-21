@@ -1,0 +1,51 @@
+function_entry_utc=2026-12-21T00:16:00Z
+vllm_argv=vllm serve meta-llama/Llama-3.1-8B-Instruct --revision 0e9e39f249a16976918f6564b8830bc894c89659 --served-model-name llama-3.1-8b-instruct --dtype bfloat16 --max-model-len 32768 --gpu-memory-utilization 1.0 --max-num-seqs 256 --max-num-batched-tokens 2048 --enable-prefix-caching --enable-chunked-prefill --async-scheduling --async-scheduling-depth 2 --no-enforce-eager --model-impl auto --host 127.0.0.1 --port 8000
+vllm_version=0.35.0
+cuda_version=13.0
+cuda_major=13
+snapshot_sha=0e9e39f249a16976918f6564b8830bc894c89659
+vllm_pid=17
+vllm_launch_utc=2026-12-21T00:16:04Z
+startup_container_to_launch_s=4.0
+vllm_ready_after_s=63.0
+startup_total_s=63.0
+startup_entry_to_ready_s=67.3
+startup_weights_load_s=6.21
+startup_model_load_gib=14.96
+startup_model_load_s=9.015146
+startup_dynamo_transform_s=8.75
+startup_compile_s=0.37
+startup_kv_available_gib=29.06
+startup_graph_capture_s=7.0
+startup_graph_capture_gib=0.49
+startup_engine_init_s=20.85
+startup_compile_cache=miss
+startup_line=(EngineCore pid=43) INFO 12-21 00:16:41 [default_loader.py:572] Loading weights took 6.21 seconds
+startup_line=(EngineCore pid=43) INFO 12-21 00:16:41 [model_runner.py:461] Model loading took 14.96 GiB memory and 9.015146 seconds
+startup_line=(EngineCore pid=43) INFO 12-21 00:16:50 [backends.py:1122] [backbone] Dynamo bytecode transform time: 8.75 s
+startup_line=(EngineCore pid=43) INFO 12-21 00:16:52 [backends.py:378] [backbone] Compiling a graph for compile range (1, 2048) takes 0.37 s
+startup_line=(EngineCore pid=43) INFO 12-21 00:16:53 [gpu_worker.py:866] Available KV cache memory: 29.06 GiB
+startup_line=(EngineCore pid=43) INFO 12-21 00:17:00 [model_runner.py:1247] Graph capturing finished in 7 secs, took 0.49 GiB
+startup_line=(EngineCore pid=43) INFO 12-21 00:17:02 [core.py:445] init engine (profile, create kv cache, warmup model) took 20.85 s (compilation: 10.96 s)
+startup_unaccounted_s=33.2
+kv_cache_tokens=219136
+max_model_len=32768
+max_concurrency_x=6.69
+kv_capacity_line=KV cache size: 219,136 tokens, Maximum concurrency for 32,768 tokens per request: 6.69x
+attention_backend_line=FlashInfer kernels are disabled: flashinfer-cubin is not installed and nvcc (CUDA_HOME, CUDA_PATH, PATH or /usr/local/cuda) or ninja (PATH) is missing. Set CUDA_HOME to a CUDA toolkit and put ninja on PATH, or run `vllm download-kernels`.
+attention_backend_line=(EngineCore pid=43) INFO 12-21 00:16:33 [base.py:189] Using Transformers modeling backend.
+attention_backend_line=(EngineCore pid=43) INFO 12-21 00:16:35 [flash_attn.py:1201] Using FlashAttention version 2
+attention_backend_line=(EngineCore pid=43) INFO 12-21 00:16:41 [utils.py:415]   attention |    32 | FLASH_ATTN               | model.layers.[0-31].self_attn.attn
+attention_backend_line=(EngineCore pid=43) WARNING 12-21 00:16:41 [topk_topp_sampler.py:126] FlashInfer top-p/top-k sampling unavailable: FlashInfer kernels are disabled; falling back. Set VLLM_USE_FLASHINFER_SAMPLER=0 to silence.
+model_impl_line=(APIServer pid=17) INFO 12-21 00:16:17 [model.py:788] Resolved architecture: LlamaForCausalLM
+model_impl_line=(EngineCore pid=43) INFO 12-21 00:16:33 [base.py:189] Using Transformers modeling backend.
+model_impl_line=(EngineCore pid=43) INFO 12-21 00:16:41 [utils.py:415] Backends selected for TransformersForCausalLM (/__modal/volumes/vo-OIL0uFkGwppAmHvHyde3II/hub/models--meta-llama--Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659):
+template_probe_prompt_tokens_direct=41
+template_probe_message=What is PagedAttention?
+gateway_pid=155
+template_probe_prompt_tokens_gateway=41
+vllm_pid_changed=false
+cells_skipped_for_deadline=0
+calibration_random_input_len=84
+calibration_rc=0
+elapsed_s=159.3

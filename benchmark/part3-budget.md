@@ -18,3 +18,4 @@ exceeds the remaining balance.
 | 2026-12-19 | download | weights to Volume (CPU) | $0.04 | $0.08 |  | $39.92 |
 | 2026-12-19 | smoke | run-part3-smoke-20261219-222257 | $0.31 | $0.44 |  | $39.48 |
 | 2026-12-19 | smoke | run-part3-smoke-20261219-230109 | $0.31 | $0.44 |  | $39.04 |
+| 2026-12-20 | smoke | run-part3-smoke-20261221-001600 | $0.31 | $0.44 |  | $38.60 |

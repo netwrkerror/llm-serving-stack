@@ -1,0 +1,19 @@
+[    0.0s] capturing environment facts
+[    4.0s] declared 41 expectations
+[    4.0s] starting vllm serve
+[   67.1s] vllm ready after 63s
+[   67.3s] compile cache committed to its Volume
+[   67.3s] startup phases: weights_load_s=6.21, model_load_gib=14.96, model_load_s=9.015146, dynamo_transform_s=8.75, compile_s=0.37, kv_available_gib=29.06, graph_capture_s=7.0, graph_capture_gib=0.49, engine_init_s=20.85, compile_cache=miss
+[   67.3s] KV capacity 219,136 tokens, 6.69x at 32,768
+[   67.4s] starting gateway
+[   69.4s] gateway health: {"status":"ok","now_ms":1797812229560.8782,"backend":"http://127.0.0.1:8000/v1","backend_kind":"openai","backends":{"openai":true},"tiers":{"fast":"openai:llama-3.1-8b-instruct","balanced":"openai:lla
+[   69.4s] warm-up direct x2
+[   75.4s] warm-up gateway x2
+[   81.3s] cell rep1-direct-c1: n=5 c=1
+[  108.8s] cell rep1-direct-c1 done (loader rc=0)
+[  108.8s] cell rep1-gateway-c1: n=5 c=1
+[  136.3s] cell rep1-gateway-c1 done (loader rc=0)
+[  136.3s] calibration: vllm bench serve, n=8 c=4 input_len=84
+[  158.6s] calibration done rc=0
+[  159.5s] artifacts: all text, none over 1024 KB gzipped
+[  159.6s] validity: VALID
