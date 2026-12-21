@@ -833,7 +833,7 @@ def mean_prompt_tokens(run_dir: Path) -> int | None:
 # ----------------------------------------------------------------------------------------
 def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceiling: float,
                 cpu_cores: float, mem_mib: int, run_id: str | None = None,
-                on_ready=None, predictions: dict | None = None) -> dict:
+                on_ready=None, predictions: dict | None = None, note: str = "") -> dict:
     """`on_ready` is called once vLLM answers /health -- the moment its compile cache is
     complete on disk. The Modal app passes a Volume commit there, so the cache survives
     even a session that later hits its timeout."""
@@ -874,10 +874,16 @@ def run_session(plan_name: str, commit: str, rates: Rates, timeout_s: int, ceili
         # {"path": ..., "commit": ...} of the prediction file written before this run, or
         # None for plans that have none. Predictions are committed first and never edited.
         "predictions": predictions,
+        # Free text from the operator about how this run relates to others -- for example
+        # that an earlier session already wrote the compile cache. Conditions the plan
+        # itself cannot know.
+        "note": note,
     }
     (run_dir / "conditions.json").write_text(json.dumps(conditions, indent=2))
     facts = Facts(run_dir / "facts.txt")
     facts.put("function_entry_utc", entry_utc)
+    if note:
+        facts.put("operator_note", note)
     if predictions:
         facts.put("predictions_file", predictions["path"])
         facts.put("predictions_commit", predictions["commit"])

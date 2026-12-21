@@ -667,3 +667,12 @@ def test_baseline_requires_committed_predictions_and_records_their_commit(tmp_pa
     assert "predictions were committed before the run" not in smoke
     src = (ROOT / "deploy" / "modal_vllm.py").read_text()
     assert "_predictions_for(plan)" in src and "never been committed" in src
+
+
+def test_operator_note_reaches_conditions_and_facts():
+    import inspect
+    assert "note" in inspect.signature(sl.run_session).parameters
+    src = (ROOT / "deploy" / "session_lib.py").read_text()
+    assert '"note": note' in src and 'facts.put("operator_note", note)' in src
+    entry = (ROOT / "deploy" / "modal_vllm.py").read_text()
+    assert "_predictions_for(plan), note)" in entry and "note: str" in entry

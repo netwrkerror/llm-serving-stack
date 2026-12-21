@@ -151,7 +151,7 @@ def download_weights() -> dict:
 # timeout *is* the ceiling.
 # ----------------------------------------------------------------------------------------
 def _session_body(plan_name: str, commit: str, ceiling: float,
-                  predictions: dict | None = None) -> dict:
+                  predictions: dict | None = None, note: str = "") -> dict:
     sys.path.insert(0, "/repo/deploy")
     from session_lib import PLANS as _PLANS, Rates as _Rates, run_session
 
@@ -159,7 +159,7 @@ def _session_body(plan_name: str, commit: str, ceiling: float,
     result = run_session(plan_name=plan_name, commit=commit, rates=_Rates(**RATES.__dict__),
                          timeout_s=plan.timeout_s, ceiling=ceiling,
                          cpu_cores=SESSION_CPU, mem_mib=SESSION_MEM_MIB,
-                         on_ready=vllm_volume.commit, predictions=predictions)
+                         on_ready=vllm_volume.commit, predictions=predictions, note=note)
     # Make the run directory -- and the compile cache -- visible outside the container.
     # Both smokes missed the compile cache because only runs_volume was committed: the
     # Volume kept the two files vLLM writes early and lost vllm_compile_cache.py and
@@ -297,7 +297,7 @@ def _require_clean_commit() -> str:
 
 
 @app.local_entrypoint()
-def main(plan: str = "smoke", yes: bool = False) -> None:
+def main(plan: str = "smoke", yes: bool = False, note: str = "") -> None:
     """The spending path. For a no-contact estimate use:  python deploy/modal_vllm.py --plan X
 
     `modal run` builds every image the app references as soon as the app starts, so a
@@ -323,7 +323,7 @@ def main(plan: str = "smoke", yes: bool = False) -> None:
         print("ledger row appended; fill `actual` from the Modal dashboard.")
         return
 
-    result = SESSIONS[plan].remote(plan, commit, ceiling, _predictions_for(plan))
+    result = SESSIONS[plan].remote(plan, commit, ceiling, _predictions_for(plan), note)
     print(json.dumps(result, indent=2))
     run_id = result["run_id"]
 
