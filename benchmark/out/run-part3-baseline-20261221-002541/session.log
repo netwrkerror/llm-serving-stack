@@ -1,0 +1,41 @@
+[    0.0s] capturing environment facts
+[    4.0s] declared 77 expectations
+[    4.0s] starting vllm serve
+[   67.0s] vllm ready after 63s
+[   67.0s] compile cache committed to its Volume
+[   67.0s] startup phases: weights_load_s=5.55, model_load_gib=14.96, model_load_s=8.77475, dynamo_transform_s=7.41, compile_s=1.48, kv_available_gib=29.06, graph_capture_s=6.0, graph_capture_gib=0.49, engine_init_s=27.22, compile_cache=miss
+[   67.0s] KV capacity 219,136 tokens, 6.69x at 32,768
+[   67.1s] starting gateway
+[   69.1s] gateway health: {"status":"ok","now_ms":1797812810818.9812,"backend":"http://127.0.0.1:8000/v1","backend_kind":"openai","backends":{"openai":true},"tiers":{"fast":"openai:llama-3.1-8b-instruct","balanced":"openai:lla
+[   69.2s] warm-up direct x8
+[   80.7s] warm-up gateway x8
+[   92.2s] cell rep1-direct-c1: n=20 c=1
+[  201.1s] cell rep1-direct-c1 done (loader rc=0)
+[  201.2s] cell rep1-gateway-c1: n=20 c=1
+[  310.2s] cell rep1-gateway-c1 done (loader rc=0)
+[  310.3s] cell rep2-gateway-c1: n=20 c=1
+[  419.3s] cell rep2-gateway-c1 done (loader rc=0)
+[  419.3s] cell rep2-direct-c1: n=20 c=1
+[  528.2s] cell rep2-direct-c1 done (loader rc=0)
+[  528.2s] cell rep1-direct-c8: n=64 c=8
+[  574.5s] cell rep1-direct-c8 done (loader rc=0)
+[  574.5s] cell rep1-gateway-c8: n=64 c=8
+[  620.8s] cell rep1-gateway-c8 done (loader rc=0)
+[  620.9s] cell rep2-gateway-c8: n=64 c=8
+[  667.2s] cell rep2-gateway-c8 done (loader rc=0)
+[  667.2s] cell rep2-direct-c8: n=64 c=8
+[  713.5s] cell rep2-direct-c8 done (loader rc=0)
+[  713.5s] cell rep1-direct-c32: n=128 c=32
+[  739.7s] cell rep1-direct-c32 done (loader rc=0)
+[  739.7s] cell rep1-gateway-c32: n=128 c=32
+[  766.2s] cell rep1-gateway-c32 done (loader rc=0)
+[  766.2s] cell rep2-gateway-c32: n=128 c=32
+[  792.5s] cell rep2-gateway-c32 done (loader rc=0)
+[  792.6s] cell rep2-direct-c32: n=128 c=32
+[  818.8s] cell rep2-direct-c32 done (loader rc=0)
+[  818.8s] calibration: vllm bench serve, n=64 c=8 input_len=81
+[  877.6s] calibration done rc=0
+[  878.7s] artifacts: 1 file(s) not committable as text (13.1 MB); see /runs/run-part3-baseline-20261221-002541/release-assets.txt
+    metrics/vllm.openmetrics  (1.1 MB after gzip, over the 1 MB limit)
+  attach these to a release; their SHA-256s are recorded in the run directory
+[  879.0s] validity: VALID

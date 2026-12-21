@@ -1,0 +1,165 @@
+{
+  "run_id": "run-part3-baseline-20261221-002541",
+  "plan": "baseline",
+  "commit": "f73562ea0d6c",
+  "started_utc": "2026-12-21T00:25:41Z",
+  "gpu": "L40S",
+  "cpu_cores": 8.0,
+  "memory_mib": 32768,
+  "timeout_s": 2700,
+  "ceiling_usd": 1.97,
+  "rates": {
+    "read_on": "2026-12-19",
+    "source": "https://modal.com/pricing",
+    "gpu_l40s_per_s": 0.000553,
+    "cpu_per_core_s": 1.31e-05,
+    "mem_per_gib_s": 2.22e-06
+  },
+  "vllm_version_pinned": "0.35.0",
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+  "served_model_name": "llama-3.1-8b-instruct",
+  "vllm_argv": [
+    "vllm",
+    "serve",
+    "meta-llama/Llama-3.1-8B-Instruct",
+    "--revision",
+    "0e9e39f249a16976918f6564b8830bc894c89659",
+    "--served-model-name",
+    "llama-3.1-8b-instruct",
+    "--dtype",
+    "bfloat16",
+    "--max-model-len",
+    "32768",
+    "--gpu-memory-utilization",
+    "1.0",
+    "--max-num-seqs",
+    "256",
+    "--max-num-batched-tokens",
+    "2048",
+    "--enable-prefix-caching",
+    "--enable-chunked-prefill",
+    "--async-scheduling",
+    "--async-scheduling-depth",
+    "2",
+    "--no-enforce-eager",
+    "--model-impl",
+    "auto",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8000"
+  ],
+  "gateway_env": {
+    "GATEWAY_BACKEND": "openai",
+    "GATEWAY_OPENAI_URL": "http://127.0.0.1:8000/v1",
+    "GATEWAY_BACKEND_URL": "http://127.0.0.1:8000/v1",
+    "GATEWAY_TIER_FAST": "openai:llama-3.1-8b-instruct",
+    "GATEWAY_TIER_BALANCED": "openai:llama-3.1-8b-instruct",
+    "GATEWAY_TIER_POWERFUL": "openai:llama-3.1-8b-instruct",
+    "GATEWAY_DEFAULT_MODEL": "llama-3.1-8b-instruct",
+    "GATEWAY_MAX_CONCURRENT_REQUESTS": "64",
+    "GATEWAY_REQUEST_TIMEOUT": "120",
+    "GATEWAY_TRACING_ENABLED": "false"
+  },
+  "max_tokens": 256,
+  "cells": [
+    {
+      "path": "direct",
+      "concurrency": 1,
+      "requests": 20,
+      "repeat": 1,
+      "label": "rep1-direct-c1"
+    },
+    {
+      "path": "gateway",
+      "concurrency": 1,
+      "requests": 20,
+      "repeat": 1,
+      "label": "rep1-gateway-c1"
+    },
+    {
+      "path": "gateway",
+      "concurrency": 1,
+      "requests": 20,
+      "repeat": 2,
+      "label": "rep2-gateway-c1"
+    },
+    {
+      "path": "direct",
+      "concurrency": 1,
+      "requests": 20,
+      "repeat": 2,
+      "label": "rep2-direct-c1"
+    },
+    {
+      "path": "direct",
+      "concurrency": 8,
+      "requests": 64,
+      "repeat": 1,
+      "label": "rep1-direct-c8"
+    },
+    {
+      "path": "gateway",
+      "concurrency": 8,
+      "requests": 64,
+      "repeat": 1,
+      "label": "rep1-gateway-c8"
+    },
+    {
+      "path": "gateway",
+      "concurrency": 8,
+      "requests": 64,
+      "repeat": 2,
+      "label": "rep2-gateway-c8"
+    },
+    {
+      "path": "direct",
+      "concurrency": 8,
+      "requests": 64,
+      "repeat": 2,
+      "label": "rep2-direct-c8"
+    },
+    {
+      "path": "direct",
+      "concurrency": 32,
+      "requests": 128,
+      "repeat": 1,
+      "label": "rep1-direct-c32"
+    },
+    {
+      "path": "gateway",
+      "concurrency": 32,
+      "requests": 128,
+      "repeat": 1,
+      "label": "rep1-gateway-c32"
+    },
+    {
+      "path": "gateway",
+      "concurrency": 32,
+      "requests": 128,
+      "repeat": 2,
+      "label": "rep2-gateway-c32"
+    },
+    {
+      "path": "direct",
+      "concurrency": 32,
+      "requests": 128,
+      "repeat": 2,
+      "label": "rep2-direct-c32"
+    }
+  ],
+  "warmup": {
+    "direct": 8,
+    "gateway": 8
+  },
+  "calibration": {
+    "num_prompts": 64,
+    "max_concurrency": 8
+  },
+  "predictions": {
+    "path": "benchmark/predictions/part3-baseline.md",
+    "commit": "8f9983f"
+  },
+  "note": "A third smoke, run-part3-smoke-20261221-001600, ran before this baseline. It wrote Inductor's and Triton's caches to the Volume (graph compile 0.37 s, against 7.17 s cold); vLLM's own compile cache was not populated, so the startup_compile_cache label still reads miss. The predictions file says the baseline would be the first run with the cache committed; it is the second."
+}

@@ -1,0 +1,137 @@
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 9638.0
+python_gc_objects_collected_total{generation="1"} 17446.0
+python_gc_objects_collected_total{generation="2"} 9607.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 381.0
+python_gc_collections_total{generation="1"} 34.0
+python_gc_collections_total{generation="2"} 3.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="12",patchlevel="16",version="3.12.16"} 1.0
+# HELP process_virtual_memory_bytes Virtual memory size in bytes.
+# TYPE process_virtual_memory_bytes gauge
+process_virtual_memory_bytes 3.41082112e+08
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 1.06319872e+08
+# HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1.79781280797e+09
+# HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 17.76
+# HELP process_open_fds Number of open file descriptors.
+# TYPE process_open_fds gauge
+process_open_fds 15.0
+# HELP process_max_fds Maximum number of open file descriptors.
+# TYPE process_max_fds gauge
+process_max_fds 1.048576e+06
+# HELP llm_requests_total Total LLM requests
+# TYPE llm_requests_total counter
+llm_requests_total{model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_requests_total{model="llama-3.1-8b-instruct",status="success",stream="true"} 304.0
+# HELP llm_requests_created Total LLM requests
+# TYPE llm_requests_created gauge
+llm_requests_created{model="llama-3.1-8b-instruct",status="success",stream="false"} 1.7978128108577404e+09
+llm_requests_created{model="llama-3.1-8b-instruct",status="success",stream="true"} 1.7978128282481525e+09
+# HELP llm_request_duration_seconds End-to-end request duration: arrival to last byte, including queue wait. Failures are recorded too — filter on status so a burst of fast errors doesn't drag the success quantiles down. Per-phase breakdown is on the trace spans
+# TYPE llm_request_duration_seconds histogram
+llm_request_duration_seconds_bucket{le="0.1",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="0.25",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="0.5",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="0.75",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="1.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="1.5",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="2.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="3.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="4.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="5.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="10.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="30.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="60.0",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_bucket{le="+Inf",model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_count{model="llama-3.1-8b-instruct",status="success",stream="false"} 1.0
+llm_request_duration_seconds_sum{model="llama-3.1-8b-instruct",status="success",stream="false"} 0.03370901799999615
+llm_request_duration_seconds_bucket{le="0.1",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="0.25",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="0.5",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="0.75",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="1.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="1.5",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="2.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="3.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="4.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="5.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 0.0
+llm_request_duration_seconds_bucket{le="10.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 304.0
+llm_request_duration_seconds_bucket{le="30.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 304.0
+llm_request_duration_seconds_bucket{le="60.0",model="llama-3.1-8b-instruct",status="success",stream="true"} 304.0
+llm_request_duration_seconds_bucket{le="+Inf",model="llama-3.1-8b-instruct",status="success",stream="true"} 304.0
+llm_request_duration_seconds_count{model="llama-3.1-8b-instruct",status="success",stream="true"} 304.0
+llm_request_duration_seconds_sum{model="llama-3.1-8b-instruct",status="success",stream="true"} 1829.8793127519994
+# HELP llm_request_duration_seconds_created End-to-end request duration: arrival to last byte, including queue wait. Failures are recorded too — filter on status so a burst of fast errors doesn't drag the success quantiles down. Per-phase breakdown is on the trace spans
+# TYPE llm_request_duration_seconds_created gauge
+llm_request_duration_seconds_created{model="llama-3.1-8b-instruct",status="success",stream="false"} 1.7978128108577657e+09
+llm_request_duration_seconds_created{model="llama-3.1-8b-instruct",status="success",stream="true"} 1.7978128282481773e+09
+# HELP llm_time_to_first_token_seconds Time from request arrival to the first streamed token, including queue wait
+# TYPE llm_time_to_first_token_seconds histogram
+llm_time_to_first_token_seconds_bucket{le="0.05",model="llama-3.1-8b-instruct"} 46.0
+llm_time_to_first_token_seconds_bucket{le="0.1",model="llama-3.1-8b-instruct"} 175.0
+llm_time_to_first_token_seconds_bucket{le="0.2",model="llama-3.1-8b-instruct"} 250.0
+llm_time_to_first_token_seconds_bucket{le="0.3",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="0.5",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="0.75",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="1.0",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="1.5",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="2.0",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="3.0",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="4.0",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="5.0",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="7.5",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="10.0",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_bucket{le="+Inf",model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_count{model="llama-3.1-8b-instruct"} 304.0
+llm_time_to_first_token_seconds_sum{model="llama-3.1-8b-instruct"} 36.87144743699909
+# HELP llm_time_to_first_token_seconds_created Time from request arrival to the first streamed token, including queue wait
+# TYPE llm_time_to_first_token_seconds_created gauge
+llm_time_to_first_token_seconds_created{model="llama-3.1-8b-instruct"} 1.7978128226750543e+09
+# HELP llm_tokens_generated_total Total tokens generated
+# TYPE llm_tokens_generated_total counter
+llm_tokens_generated_total{model="llama-3.1-8b-instruct"} 77825.0
+# HELP llm_tokens_generated_created Total tokens generated
+# TYPE llm_tokens_generated_created gauge
+llm_tokens_generated_created{model="llama-3.1-8b-instruct"} 1.797812810857806e+09
+# HELP llm_active_requests Requests accepted and not yet fully returned, streaming counted until the last chunk. Includes those still waiting for a slot: in-flight = waiting + running
+# TYPE llm_active_requests gauge
+llm_active_requests{model="llama-3.1-8b-instruct"} 0.0
+# HELP llm_queue_waiting_requests Requests blocked waiting to acquire a queue slot. Subtract from llm_active_requests to get the number actually generating
+# TYPE llm_queue_waiting_requests gauge
+llm_queue_waiting_requests{model="llama-3.1-8b-instruct"} 0.0
+# HELP llm_requests_cancelled_total Streaming requests whose client went away before the stream finished. Deliberately a separate counter rather than a status on llm_requests_total: a cancelled request has no meaningful latency or token count, so folding it into that counter would change what existing success/error ratios mean
+# TYPE llm_requests_cancelled_total counter
+# HELP llm_policy_downgrades_total Automatic routes rewritten to a cheaper tier because the key's policy forbade the original tier's backend. A counter and not only a log line: a downgrade that lives only in the log is invisible on every dashboard, which is the same defect found for cancelled requests
+# TYPE llm_policy_downgrades_total counter
+# HELP llm_fallbacks_total Times a tier's next backend was tried after the previous one failed. Only ever incremented before the first chunk reaches the client; after that a failure is an in-band error chunk and cannot be retried
+# TYPE llm_fallbacks_total counter
+# HELP llm_tokens_per_second Tokens generated per second
+# TYPE llm_tokens_per_second histogram
+llm_tokens_per_second_bucket{le="1.0",model="llama-3.1-8b-instruct"} 0.0
+llm_tokens_per_second_bucket{le="5.0",model="llama-3.1-8b-instruct"} 0.0
+llm_tokens_per_second_bucket{le="10.0",model="llama-3.1-8b-instruct"} 0.0
+llm_tokens_per_second_bucket{le="20.0",model="llama-3.1-8b-instruct"} 0.0
+llm_tokens_per_second_bucket{le="50.0",model="llama-3.1-8b-instruct"} 305.0
+llm_tokens_per_second_bucket{le="100.0",model="llama-3.1-8b-instruct"} 305.0
+llm_tokens_per_second_bucket{le="200.0",model="llama-3.1-8b-instruct"} 305.0
+llm_tokens_per_second_bucket{le="+Inf",model="llama-3.1-8b-instruct"} 305.0
+llm_tokens_per_second_count{model="llama-3.1-8b-instruct"} 305.0
+llm_tokens_per_second_sum{model="llama-3.1-8b-instruct"} 13023.281204428948
+# HELP llm_tokens_per_second_created Tokens generated per second
+# TYPE llm_tokens_per_second_created gauge
+llm_tokens_per_second_created{model="llama-3.1-8b-instruct"} 1.797812810857817e+09

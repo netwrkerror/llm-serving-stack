@@ -19,3 +19,4 @@ exceeds the remaining balance.
 | 2026-12-19 | smoke | run-part3-smoke-20261219-222257 | $0.31 | $0.44 |  | $39.48 |
 | 2026-12-19 | smoke | run-part3-smoke-20261219-230109 | $0.31 | $0.44 |  | $39.04 |
 | 2026-12-20 | smoke | run-part3-smoke-20261221-001600 | $0.31 | $0.44 |  | $38.60 |
+| 2026-12-20 | baseline | run-part3-baseline-20261221-002541 | $1.18 | $1.97 |  | $36.63 |

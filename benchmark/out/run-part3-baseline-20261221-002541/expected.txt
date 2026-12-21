@@ -1,0 +1,77 @@
+GPU is an L40S	/runs/run-part3-baseline-20261221-002541/nvidia-smi.txt	L40S	1
+vLLM is 0.35.0	/runs/run-part3-baseline-20261221-002541/facts.txt	^vllm_version=0\.35\.0$	1
+CUDA major version is 13	/runs/run-part3-baseline-20261221-002541/facts.txt	^cuda_major=13$	1
+weights snapshot is the pinned revision	/runs/run-part3-baseline-20261221-002541/facts.txt	^snapshot_sha=0e9e39f249a16976918f6564b8830bc894c89659$	1
+vLLM loaded the pinned revision	/runs/run-part3-baseline-20261221-002541/vllm.log	revision=0e9e39f249a16976918f6564b8830bc894c89659	1
+dtype resolved to bfloat16	/runs/run-part3-baseline-20261221-002541/vllm.log	dtype=torch\.bfloat16	1
+max_model_len resolved to 32768	/runs/run-part3-baseline-20261221-002541/vllm.log	max_seq_len=32768	1
+prefix caching resolved on	/runs/run-part3-baseline-20261221-002541/vllm.log	enable_prefix_caching=True	1
+chunked prefill resolved on	/runs/run-part3-baseline-20261221-002541/vllm.log	enable_chunked_prefill=True	1
+served model name	/runs/run-part3-baseline-20261221-002541/vllm.log	served_model_name=llama-3.1-8b-instruct	1
+max_num_seqs 256	/runs/run-part3-baseline-20261221-002541/vllm.log	'max_num_seqs': 256|max_num_seqs=256|--max-num-seqs 256	1
+max_num_batched_tokens 2048	/runs/run-part3-baseline-20261221-002541/vllm.log	'max_num_batched_tokens': 2048|max_num_batched_tokens=2048|--max-num-batched-tokens 2048	1
+gpu_memory_utilization 1.0	/runs/run-part3-baseline-20261221-002541/vllm.log	'gpu_memory_utilization': 1\.0|gpu_memory_utilization=1\.0|--gpu-memory-utilization 1\.0	1
+async scheduling on	/runs/run-part3-baseline-20261221-002541/vllm.log	'async_scheduling': True|async_scheduling=True|--async-scheduling( |$)	1
+async scheduling depth 2	/runs/run-part3-baseline-20261221-002541/vllm.log	'async_scheduling_depth': 2|async_scheduling_depth=2|--async-scheduling-depth 2	1
+CUDA graphs on (enforce_eager False)	/runs/run-part3-baseline-20261221-002541/vllm.log	enforce_eager=False|--no-enforce-eager	1
+attention backend was recorded	/runs/run-part3-baseline-20261221-002541/facts.txt	^attention_backend_line=	1
+model implementation was recorded	/runs/run-part3-baseline-20261221-002541/facts.txt	^model_impl_line=	1
+Llama served through the Transformers modeling backend	/runs/run-part3-baseline-20261221-002541/vllm.log	Using Transformers modeling backend	1
+KV capacity line recorded verbatim	/runs/run-part3-baseline-20261221-002541/facts.txt	^kv_capacity_line=.*Maximum concurrency for	1
+startup duration recorded	/runs/run-part3-baseline-20261221-002541/facts.txt	^startup_total_s=[0-9.]+$	1
+container-to-launch time recorded	/runs/run-part3-baseline-20261221-002541/facts.txt	^startup_container_to_launch_s=[0-9.]+$	1
+compile cache verdict recorded	/runs/run-part3-baseline-20261221-002541/facts.txt	^startup_compile_cache=(hit|miss|mixed|unknown)$	1
+chat-template probe recorded	/runs/run-part3-baseline-20261221-002541/facts.txt	^template_probe_prompt_tokens_direct=[0-9]+$	1
+KV capacity was logged	/runs/run-part3-baseline-20261221-002541/vllm.log	KV cache size: 	1
+gateway came up with 64 slots	/runs/run-part3-baseline-20261221-002541/gateway-health.json	"queue_slots":64	1
+fast tier resolves to the openai kind	/runs/run-part3-baseline-20261221-002541/gateway-health.json	"fast":"openai:llama-3.1-8b-instruct"	1
+gateway venv has the pinned starlette	/runs/run-part3-baseline-20261221-002541/gateway-pip-freeze.txt	^starlette==0.38.6$	1
+vllm venv has vllm 0.35.0	/runs/run-part3-baseline-20261221-002541/vllm-pip-freeze.txt	^vllm==0\.35\.0$	1
+vLLM pid unchanged across cells	/runs/run-part3-baseline-20261221-002541/facts.txt	^vllm_pid_changed=false$	1
+no cell skipped for the deadline	/runs/run-part3-baseline-20261221-002541/facts.txt	^cells_skipped_for_deadline=0$	1
+calibration not skipped for the deadline	/runs/run-part3-baseline-20261221-002541/facts.txt	^calibration_skipped_for_deadline=	0
+artifact rule applied	/runs/run-part3-baseline-20261221-002541/release-assets.txt	^assets: [0-9]+$	1
+predictions were committed before the run	/runs/run-part3-baseline-20261221-002541/facts.txt	^predictions_commit=[0-9a-f]{7,}$	1
+calibration exited 0	/runs/run-part3-baseline-20261221-002541/facts.txt	^calibration_rc=0$	1
+rep1-direct-c1: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c1/report.txt	^succeeded=20$	1
+rep1-direct-c1: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c1/report.txt	^status_5xx=0$	1
+rep1-direct-c1: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c1/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep1-gateway-c1: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c1/report.txt	^succeeded=20$	1
+rep1-gateway-c1: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c1/report.txt	^status_5xx=0$	1
+rep1-gateway-c1: every response routed to openai	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c1/report.txt	^routed_backend_openai=20$	1
+rep1-gateway-c1: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c1/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep2-gateway-c1: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c1/report.txt	^succeeded=20$	1
+rep2-gateway-c1: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c1/report.txt	^status_5xx=0$	1
+rep2-gateway-c1: every response routed to openai	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c1/report.txt	^routed_backend_openai=20$	1
+rep2-gateway-c1: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c1/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep2-direct-c1: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c1/report.txt	^succeeded=20$	1
+rep2-direct-c1: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c1/report.txt	^status_5xx=0$	1
+rep2-direct-c1: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c1/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep1-direct-c8: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c8/report.txt	^succeeded=64$	1
+rep1-direct-c8: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c8/report.txt	^status_5xx=0$	1
+rep1-direct-c8: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c8/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep1-gateway-c8: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c8/report.txt	^succeeded=64$	1
+rep1-gateway-c8: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c8/report.txt	^status_5xx=0$	1
+rep1-gateway-c8: every response routed to openai	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c8/report.txt	^routed_backend_openai=64$	1
+rep1-gateway-c8: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c8/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep2-gateway-c8: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c8/report.txt	^succeeded=64$	1
+rep2-gateway-c8: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c8/report.txt	^status_5xx=0$	1
+rep2-gateway-c8: every response routed to openai	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c8/report.txt	^routed_backend_openai=64$	1
+rep2-gateway-c8: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c8/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep2-direct-c8: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c8/report.txt	^succeeded=64$	1
+rep2-direct-c8: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c8/report.txt	^status_5xx=0$	1
+rep2-direct-c8: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c8/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep1-direct-c32: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c32/report.txt	^succeeded=128$	1
+rep1-direct-c32: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c32/report.txt	^status_5xx=0$	1
+rep1-direct-c32: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep1-direct-c32/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep1-gateway-c32: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c32/report.txt	^succeeded=128$	1
+rep1-gateway-c32: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c32/report.txt	^status_5xx=0$	1
+rep1-gateway-c32: every response routed to openai	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c32/report.txt	^routed_backend_openai=128$	1
+rep1-gateway-c32: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep1-gateway-c32/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep2-gateway-c32: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c32/report.txt	^succeeded=128$	1
+rep2-gateway-c32: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c32/report.txt	^status_5xx=0$	1
+rep2-gateway-c32: every response routed to openai	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c32/report.txt	^routed_backend_openai=128$	1
+rep2-gateway-c32: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep2-gateway-c32/vllm-delta.txt	^generation_tokens_total=[0-9]	1
+rep2-direct-c32: all requests succeeded	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c32/report.txt	^succeeded=128$	1
+rep2-direct-c32: no 5xx	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c32/report.txt	^status_5xx=0$	1
+rep2-direct-c32: vLLM generation-token delta recorded	/runs/run-part3-baseline-20261221-002541/cells/rep2-direct-c32/vllm-delta.txt	^generation_tokens_total=[0-9]	1

@@ -1,0 +1,13 @@
+# Files in this run that are not committed as text.
+# The rule: run files go in git as text; anything binary, or over 1 MB after
+# gzip, is published as a release asset instead and recorded here with its
+# SHA-256 so the committed text can be tied to the bytes it describes.
+
+limit_bytes_after_gzip: 1048576
+assets: 1
+
+path: metrics/vllm.openmetrics
+  bytes: 13137732
+  gzip_bytes: 1080685
+  reason: 1.1 MB after gzip, over the 1 MB limit
+  sha256: b3a0b9d333d79e376e76fd46f853acd8b6e25b31de50d342c36ca4706ac08511

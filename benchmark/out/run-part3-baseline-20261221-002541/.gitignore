@@ -1,0 +1,3 @@
+# Written by benchmark/check_artifacts.py: files in this run that are binary or
+# over 1 MB after gzip. They are release assets; see release-assets.txt.
+/metrics/vllm.openmetrics
